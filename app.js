@@ -31,7 +31,7 @@ showOffset();
 
 // ---- State ----
 const P = { track: null, playing: false, basePos: 0, baseTime: 0, duration: 0, lines: [], colors: [[0.62, 0.45, 1], [1, 0.42, 0.62]] };
-let demo = false, renderer = null, timer = 0, failures = 0, heldUntil = 0, dragging = false, asked = 0;
+let demo = false, renderer = null, timer = 0, failures = 0, heldUntil = 0, skipping = null, dragging = false, asked = 0;
 const position = () => Math.min(P.playing ? P.basePos + secs() - P.baseTime : P.basePos, P.duration || Infinity);
 function setClock(pos, at, playing) {
   // Spotify's reported position wobbles, so small differences are eased in rather than jumped to.
@@ -103,7 +103,9 @@ async function poll() {
   try {
     const n = await sp.nowPlaying(); failures = 0;
     if (mine !== asked) return;
-    if (secs() < heldUntil) wait = 1000;                       // a tap was just sent; let Spotify catch up
+    if (skipping && (secs() > skipping.until || n?.track?.id !== skipping.id || n.pos < skipping.pos - 1)) skipping = null;
+    if (skipping) wait = 400;                                  // Spotify still reports the old song
+    else if (secs() < heldUntil) wait = 1000;                       // a tap was just sent; let Spotify catch up
     else if (!n || n.other) { setClock(position(), secs(), false); idle(n ? 'Waiting for the next song' : 'Play something in Spotify'); wait = 5000; }
     else {
       if (P.track?.id !== n.track.id) setTrack(n.track);
@@ -131,10 +133,12 @@ function drawToggle() {
 async function send(name, arg) {
   poke();
   if (demo) return;
-  heldUntil = secs() + 0.9;
+  const skip = name === 'next' || name === 'previous';
+  heldUntil = skip ? 0 : secs() + 0.9;
+  if (skip) skipping = { id: P.track?.id, pos: position(), until: secs() + 3 };
   try { await sp.command(name, arg); }
-  catch (e) { heldUntil = 0; toast(e.message === 'device' ? 'Open Spotify and press play first' : e.message === 'signin' ? 'Please connect Spotify again' : 'Spotify refused that. Its controls need Premium.'); }
-  clearTimeout(timer); timer = setTimeout(poll, 950);
+  catch (e) { heldUntil = 0; skipping = null; toast(e.message === 'device' ? 'Open Spotify and press play first' : e.message === 'signin' ? 'Please connect Spotify again' : 'Spotify refused that. Its controls need Premium.'); }
+  clearTimeout(timer); timer = setTimeout(poll, skip ? 200 : 950);
 }
 $('toggle').onclick = () => { if (!P.track) return; const go = !P.playing; setClock(position(), secs(), go); send(go ? 'play' : 'pause'); };
 for (const b of document.querySelectorAll('[data-cmd]')) b.onclick = () => { if (demo) jump(0); send(b.dataset.cmd); };
