@@ -41,7 +41,7 @@ export class Renderer {
   constructor(canvas) {
     this.canvas = canvas; this.maxScale = Math.min(devicePixelRatio || 1, 2); this.scale = this.maxScale;
     this.pulse = { bass: 0, mid: 0, treble: 0, level: 0, beat: 0, sp: new Float32Array(64), flow: 0, time: 0, spin: 0, presence: 0, avg: 0 };
-    this.dim = 0; this.fade = 0; this.mode = null; this.modeFade = 1; this.shown = null; this.last = 0; this.slow = 0;
+    this.dim = 0; this.fade = 0; this.mode = null; this.modeFade = 1; this.shown = null; this.last = 0;
     this.waveData = new Float32Array(960); this.artChanged = -10; this.artSource = null;
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.gl = null; });
     canvas.addEventListener('webglcontextrestored', () => this.init());
@@ -143,11 +143,16 @@ export class Renderer {
       this.waveData[i * 160 + k] = amp * (Math.sin(x * (9 + i * 2.2) + t * (1.5 + i * 0.27) + i * 1.1) * 0.78 + Math.sin(x * (18 + i * 2.7) - t * (2.1 + i * 0.3) + i * 2.3) * 0.26);
     }
   }
-  /** Lowers the resolution a notch if the phone can't keep up. */
+  /** Lowers the resolution a notch if the phone can't keep up, and undoes it if that made no difference
+      (Low Power Mode caps the screen at 30 frames a second however little there is to draw). */
   adapt(t) {
-    const gap = t - this.last;
-    if (gap > 0 && gap < 0.2) this.slow += ((gap > 0.022 ? 1 : 0) - this.slow) * 0.02;
-    if (this.slow > 0.5 && this.scale > 1) { this.scale = Math.max(1, this.scale - 0.25); this.slow = 0; }
+    const gap = t - this.last, q = this.quality ||= { sum: 0, n: 0, before: 0, settled: false };
+    if (q.settled || gap <= 0 || gap > 0.2) return;
+    q.sum += gap; if (++q.n < 90) return;
+    const mean = q.sum / q.n; q.sum = q.n = 0;
+    if (q.before && mean > q.before * 0.88) { this.scale = q.from; q.settled = true; return; }
+    q.before = 0;
+    if (mean > 0.0195 && this.scale > 1) { q.before = mean; q.from = this.scale; this.scale = Math.max(1, this.scale - 0.35); }
   }
   frame(t, s, p) {
     const gl = this.gl; if (!gl || gl.isContextLost()) return;
