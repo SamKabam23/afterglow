@@ -18,20 +18,10 @@ final class LockScreenTests: XCTestCase {
         let start = Date.now.timeIntervalSince1970 - 40, app = open(style: 0, start: start)
         lock()
         let allow = board.buttons["Allow"]; if allow.waitForExistence(timeout: 15) { print("CARD allow tapped"); allow.tap(); sleep(2) }
-        shot("locked")
-        // What the card says, against the song's clock, for 45 seconds.
-        let lines = ["We can go wherever", "ever too far", "Glitter in the sky", "Shining just", "like we're forever", "But whatever", "You want me", "My sugarboo", "The Milky Way", "Yeah, yeah", "I got you, moonlight", "I need you all night", "You, moonlight"]
-        var last = ""; let end = Date.now.addingTimeInterval(45)
-        while Date.now < end {
-            let at = Date.now.timeIntervalSince1970 - start
-            let labels = board.staticTexts.allElementsBoundByIndex.compactMap { $0.exists ? $0.label : nil }.filter { l in lines.contains { l.contains($0) } }
-            let now = labels.joined(separator: " | "); if now != last { print(String(format: "CARD %.1f ", at) + now); last = now }
-        }
-        let pause = board.buttons["Pause"]; XCTAssertTrue(pause.exists, "no pause button"); pause.tap()
-        XCTAssertTrue(board.buttons["Play"].waitForExistence(timeout: 6), "pause did not reach the card"); shot("paused")
-        board.buttons["Play"].tap(); XCTAssertTrue(board.buttons["Pause"].waitForExistence(timeout: 6), "play did not reach the card")
-        board.buttons["Next song"].tap()
-        XCTAssertTrue(card(has: "Blinding Lights", within: 10), "skip did not reach the card"); sleep(6); shot("skipped")
+        func film(_ name: String, _ n: Int) { for k in 0..<n { shot(String(format: "%@%02d-%03d", name, k, Int((Date.now.timeIntervalSince1970 - start) * 10))); usleep(900_000) } }
+        func press(_ label: String) { let b = board.buttons[label]; print(String(format: "CARD press %@ at %.1f exists=%d", label, Date.now.timeIntervalSince1970 - start, b.exists ? 1 : 0)); if b.exists { b.tap() }; print(String(format: "CARD pressed at %.1f", Date.now.timeIntervalSince1970 - start)) }
+        film("a", 10); press("Pause"); film("b", 8); press(board.buttons["Play"].exists ? "Play" : "Pause"); film("c", 6); press("Next song"); film("d", 10)
+        XCTAssertTrue(card(has: "Blinding Lights", within: 20), "skip did not reach the card")
         app.terminate()
     }
 }

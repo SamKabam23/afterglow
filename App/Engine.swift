@@ -2,6 +2,13 @@ import ActivityKit
 import CoreLocation
 import UIKit
 
+/// Timing notes for the simulator test; does nothing in normal use.
+func note(_ text: @autoclosure () -> String) {
+    guard simulated, let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+    let song = Date.now.timeIntervalSince(Fake.start), line = String(format: "%.2f ", song) + text() + "\n", f = dir.appending(path: "notes.txt")
+    if let h = try? FileHandle(forWritingTo: f) { h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close() } else { try? Data(line.utf8).write(to: f) }
+}
+
 /// Follows Spotify and keeps the lock screen card in step, also while the phone is locked.
 @MainActor final class Engine: NSObject, CLLocationManagerDelegate {
     static let shared = Engine()
@@ -25,6 +32,7 @@ import UIKit
 
     // MARK: From the app and the page
     func scene(active a: Bool) {
+        note("active=\(a) location=\(place.authorizationStatus.rawValue)")
         active = a; heardPage = .distantPast
         if a { if stopped != nil { stopped = .now }; begin() }
     }
@@ -50,6 +58,7 @@ import UIKit
     }
     func control(_ c: Control) async {
         let was = playing
+        note("button \(c.rawValue)")
         if c == .toggle { base = position; at = .now; playing.toggle(); push(force: true) }
         do { try await Spotify.shared.send(c, playing: was) } catch { if c == .toggle { base = position; at = .now; playing = was; push(force: true) } }
         try? await Task.sleep(for: .milliseconds(450)); await poll()
@@ -147,7 +156,10 @@ import UIKit
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
             guard let self else { return }
             self.sender = nil; self.lastSend = .now
-            await self.activity?.update(.init(state: self.card, staleDate: nil))
+            let c = self.card, bytes = (try? JSONEncoder().encode(c).count) ?? 0
+            note("send playing=\(c.playing) bytes=\(bytes) \(c.title): \(c.line)")
+            await self.activity?.update(.init(state: c, staleDate: nil))
+            note("sent #\(c.beat)")
         }
     }
 

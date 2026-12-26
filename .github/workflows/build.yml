@@ -30,6 +30,8 @@ jobs:
           xcodebuild test -project Afterglow.xcodeproj -scheme Afterglow -destination "id=$ID" -derivedDataPath dd -resultBundlePath r.xcresult > out/sim.log 2>&1 || true
           grep -E "error:|TEST |^CARD|Test Case.*(passed|failed)" out/sim.log | head -60 > out/sim.txt || true
           echo "::notice title=sim::$(tr '\n' '~' < out/sim.txt | sed 's/~/%0A/g' | cut -c1-3500)"
+          cp "$(xcrun simctl get_app_container $ID app.afterglow.lyrics data)/Documents/notes.txt" out/notes.txt || true
+          xcrun simctl spawn $ID log show --last 6m --style compact --predicate 'process == "liveactivitiesd" OR (process == "SpringBoard" AND subsystem CONTAINS "activit")' 2>/dev/null | grep -iE 'throttl|budget|forbid|denied|error|delay|defer' | cut -c1-260 | sort -u -k4 | head -60 > out/system.txt || true
           xcrun xcresulttool export attachments --path r.xcresult --output-path shots || true
           python3 - <<'P'
           import json,os,subprocess
