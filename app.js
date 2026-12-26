@@ -5,14 +5,15 @@ import * as sp from './spotify.js';
 const $ = id => document.getElementById(id), secs = () => performance.now() / 1000;
 
 // ---- Settings ----
-const DEFAULTS = { display: 0, font: 0, ink: 0, motion: 0, size: 1, offset: 0, lyricsOn: true, glowOn: true, glowAnim: 1, thickness: 3, glow: 14, effect: 0, behind: 0.5, corner: 52 };
+const DEFAULTS = { display: 0, font: 0, ink: 0, motion: 0, size: 1, offset: 0, lyricsOn: true, glowOn: true, glowAnim: 1, thickness: 3, glow: 14, effect: 0, behind: 0.5, corner: 52, lock: true };
 const CHOICES = {
   display: ['Cover', 'Vinyl', 'Waves'], font: ['Modern', 'Heavy', 'Rounded'], ink: ['Silver', 'White', 'Album'],
   motion: [['Blur', 0], ['Rise', 1], ['Pop', 4], ['Fade', 5]], glowAnim: [['Flow', 1], ['Breathe', 2], ['Pulse', 3], ['Comet', 4]], effect: ['Bloom', 'Melt', 'Spectrum'],
 };
 let saved = {}; try { saved = JSON.parse(localStorage.getItem('settings')) || {}; } catch {}
 const S = { ...DEFAULTS, ...saved };
-const save = () => { const { corner, ...rest } = S; localStorage.setItem('settings', JSON.stringify(rest)); };
+const share = () => sp.tell({ type: 'settings', display: S.display, offset: S.offset, lock: S.lock });
+const save = () => { share(); const { corner, ...rest } = S; localStorage.setItem('settings', JSON.stringify(rest)); };
 const fill = el => el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min) * 100 + '%');
 const showOffset = () => { $('offsetOut').textContent = (S.offset > 0 ? '+' : '') + S.offset.toFixed(1) + ' s'; };
 for (const el of document.querySelectorAll('[data-set]')) {
@@ -27,7 +28,7 @@ for (const el of document.querySelectorAll('[data-set]')) {
   } else if (el.type === 'checkbox') { el.checked = S[k]; el.onchange = () => { S[k] = el.checked; save(); }; }
   else { el.value = S[k]; fill(el); el.oninput = () => { S[k] = +el.value; fill(el); showOffset(); save(); }; }
 }
-showOffset();
+showOffset(); share(); $('lockRow').hidden = !sp.inApp;
 
 // ---- State ----
 const P = { track: null, playing: false, basePos: 0, baseTime: 0, duration: 0, lines: [], colors: [[0.62, 0.45, 1], [1, 0.42, 0.62]] };
@@ -110,6 +111,7 @@ async function poll() {
     else {
       if (P.track?.id !== n.track.id) setTrack(n.track);
       setClock(n.pos, n.at, n.playing);
+      sp.tell({ type: 'state', ...P.track, pos: position(), playing: n.playing });
       const left = (P.duration - position()) * 1000 + 350;      // look again just as the song ends
       wait = n.playing ? Math.max(400, Math.min(3000, left)) : 5000;
     }

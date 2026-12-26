@@ -2,6 +2,10 @@
 import { CLIENT_ID } from './config.js';
 const AUTH = 'https://accounts.spotify.com', API = 'https://api.spotify.com/v1/me/player';
 const SCOPES = 'user-read-playback-state user-modify-playback-state';
+/** Inside the iPhone app this reaches its lock screen code; in a browser it does nothing. */
+const bridge = window.webkit?.messageHandlers?.afterglow;
+export const inApp = !!bridge;
+export const tell = m => bridge?.postMessage(m).catch(() => {});
 const store = {
   get: k => JSON.parse(localStorage.getItem('sp:' + k) || 'null'),
   set: (k, v) => v == null ? localStorage.removeItem('sp:' + k) : localStorage.setItem('sp:' + k, JSON.stringify(v)),
@@ -9,7 +13,7 @@ const store = {
 export const redirectUri = location.origin + location.pathname.replace(/index\.html$/, '');
 export const clientId = () => CLIENT_ID || store.get('client') || '';
 export const signedIn = () => !!store.get('token');
-export function signOut() { store.set('token', null); }
+export function signOut() { store.set('token', null); tell({ type: 'signOut' }); }
 
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const random = n => b64(crypto.getRandomValues(new Uint8Array(n)));
@@ -33,7 +37,7 @@ async function token(body) {
   }
   const old = store.get('token');
   const t = { access: j.access_token, refresh: j.refresh_token || old?.refresh, until: Date.now() + (j.expires_in - 60) * 1000 };
-  store.set('token', t); return t;
+  store.set('token', t); await tell({ type: 'token', token: t, client: clientId() }); return t;
 }
 /** Finishes sign-in when Spotify sends the browser back. Returns an error message, or null. */
 export async function finishSignIn() {
@@ -50,6 +54,10 @@ let refreshing = null;
 async function access(force) {
   const t = store.get('token');
   if (!t) throw new Error('signin');
+  if (bridge) {                                              // the app keeps the one live sign-in
+    try { return await bridge.postMessage({ type: 'access', force: !!force, token: t, client: clientId() }); }
+    catch (e) { if (String(e?.message || e).includes('signin')) { store.set('token', null); throw new Error('signin'); } throw new Error('token'); }
+  }
   if (!force && t.until > Date.now()) return t.access;
   refreshing ||= token({ grant_type: 'refresh_token', refresh_token: t.refresh }).finally(() => { refreshing = null; });
   return (await refreshing).access;
