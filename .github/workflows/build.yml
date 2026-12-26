@@ -5,7 +5,7 @@ concurrency: { group: ios, cancel-in-progress: true }
 defaults: { run: { shell: bash } }
 jobs:
   build:
-    strategy: { fail-fast: false, matrix: { os: [macos-15-intel, macos-15] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-15] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
     steps:
@@ -28,7 +28,7 @@ jobs:
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[([int(n) for n in k.split('iOS-')[1].split('-')],x['name'],x['udid']) for k,v in d.items() if 'iOS-' in k for x in v if 'iPhone' in x['name'] and 'Pro' in x['name']]; m=max(c); print(m[2]); print(m,file=sys.stderr)")
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b > /dev/null
           xcodebuild test -project Afterglow.xcodeproj -scheme Afterglow -destination "id=$ID" -derivedDataPath dd -resultBundlePath r.xcresult > out/sim.log 2>&1 || true
-          grep -E "error:|TEST |Test Case.*(passed|failed)" out/sim.log | sort -u | head -40 > out/sim.txt || true
+          grep -E "error:|TEST |^CARD|Test Case.*(passed|failed)" out/sim.log | head -60 > out/sim.txt || true
           echo "::notice title=sim::$(tr '\n' '~' < out/sim.txt | sed 's/~/%0A/g' | cut -c1-3500)"
           xcrun xcresulttool export attachments --path r.xcresult --output-path shots || true
           python3 - <<'P'

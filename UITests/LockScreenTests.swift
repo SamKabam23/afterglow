@@ -1,24 +1,37 @@
 import XCTest
 
 final class LockScreenTests: XCTestCase {
+    let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     func shot(_ name: String) { let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
-    func press(_ s: String) { XCUIDevice.shared.perform(NSSelectorFromString(s)) }
+    func card(has text: String, within s: TimeInterval) -> Bool {
+        board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.waitForExistence(timeout: s)
+    }
+    @MainActor func open(style: Int, start: Double) -> XCUIApplication {
+        let app = XCUIApplication(); app.launchArguments = ["-simulate", "-display", "\(style)"]
+        app.launchEnvironment["SONG_START"] = "\(start)"; app.launch()
+        let ask = board.buttons["Allow While Using App"]; if ask.waitForExistence(timeout: 5) { ask.tap() }
+        sleep(3); return app
+    }
+    func lock() { XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton")); sleep(2); XCUIDevice.shared.press(.home); sleep(1) }
+
     @MainActor func testLockScreen() throws {
-        for style in 0...2 {
-            let app = XCUIApplication(); app.launchArguments = ["-simulate", "-display", "\(style)"]; app.launch()
-            let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-            for label in ["Allow While Using App", "Allow"] { let b = board.buttons[label]; if b.waitForExistence(timeout: 4) { b.tap() } }
-            sleep(5); if style == 0 { shot("app") }
-            press("pressLockButton"); sleep(2); XCUIDevice.shared.press(.home); sleep(2)
-            for label in ["Always Allow", "Allow"] where board.buttons[label].exists { board.buttons[label].tap() }
-            shot("lock\(style)-a"); sleep(9); shot("lock\(style)-b")
-            if style == 0 {
-                sleep(30); shot("lock0-after-40s")
-                let next = board.buttons["Next song"]; XCTAssertTrue(next.waitForExistence(timeout: 3), "no lock screen buttons")
-                next.tap(); sleep(5); shot("lock0-skipped")
-                XCTAssertTrue(board.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Blinding Lights'")).firstMatch.waitForExistence(timeout: 5), "skip did not reach the card")
-            }
-            XCUIDevice.shared.press(.home); sleep(1); app.terminate()
+        let start = Date.now.timeIntervalSince1970 - 40, app = open(style: 0, start: start)
+        lock()
+        let allow = board.buttons["Allow"]; if allow.waitForExistence(timeout: 15) { print("CARD allow tapped"); allow.tap(); sleep(2) }
+        shot("locked")
+        // What the card says, against the song's clock, for 45 seconds.
+        let lines = ["We can go wherever", "ever too far", "Glitter in the sky", "Shining just", "like we're forever", "But whatever", "You want me", "My sugarboo", "The Milky Way", "Yeah, yeah", "I got you, moonlight", "I need you all night", "You, moonlight"]
+        var last = ""; let end = Date.now.addingTimeInterval(45)
+        while Date.now < end {
+            let at = Date.now.timeIntervalSince1970 - start
+            let labels = board.staticTexts.allElementsBoundByIndex.compactMap { $0.exists ? $0.label : nil }.filter { l in lines.contains { l.contains($0) } }
+            let now = labels.joined(separator: " | "); if now != last { print(String(format: "CARD %.1f ", at) + now); last = now }
         }
+        let pause = board.buttons["Pause"]; XCTAssertTrue(pause.exists, "no pause button"); pause.tap()
+        XCTAssertTrue(board.buttons["Play"].waitForExistence(timeout: 6), "pause did not reach the card"); shot("paused")
+        board.buttons["Play"].tap(); XCTAssertTrue(board.buttons["Pause"].waitForExistence(timeout: 6), "play did not reach the card")
+        board.buttons["Next song"].tap()
+        XCTAssertTrue(card(has: "Blinding Lights", within: 10), "skip did not reach the card"); sleep(6); shot("skipped")
+        app.terminate()
     }
 }

@@ -96,7 +96,8 @@ enum Keychain {
 enum Fake {
     static let songs = [Track(id: "s:1", title: "Levitating", artist: "Dua Lipa", artists: "Dua Lipa", album: "Future Nostalgia", art: "https://i.scdn.co/image/ab67616d00001e028863bc11d2aa12b54f5aeb36", duration: 203),
                         Track(id: "s:2", title: "Blinding Lights", artist: "The Weeknd", artists: "The Weeknd", album: "After Hours", art: "https://i.scdn.co/image/ab67616d00001e028863bc11d2aa12b54f5aeb36", duration: 200)]
-    static var index = 0, start = Date.now.addingTimeInterval(-40), held: Double?
+    static var index = 0, held: Double?
+    static var start = ProcessInfo.processInfo.environment["SONG_START"].flatMap(Double.init).map(Date.init(timeIntervalSince1970:)) ?? Date.now.addingTimeInterval(-40)
     static func now() -> Playback { Playback(track: songs[index], position: held ?? Date.now.timeIntervalSince(start), playing: held == nil, at: .now) }
     static func send(_ c: Control) {
         switch c {
