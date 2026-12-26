@@ -5,10 +5,14 @@ concurrency: { group: ios, cancel-in-progress: true }
 defaults: { run: { shell: bash } }
 jobs:
   build:
-    runs-on: macos-26
-    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { os: [macos-15-intel, macos-15] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v5
+      - run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)"
       - run: which xcodegen || brew install --quiet xcodegen
       - run: xcodegen generate && mkdir -p out
       - name: Build for iPhone
@@ -42,5 +46,5 @@ jobs:
         if: always()
         run: |
           cd out; rm -f phone.log sim.log; ls -la
-          git init -q -b ci; git config user.name ci; git config user.email ci@users.noreply.github.com; echo "${{ github.sha }}" > sha.txt; git add -A; git commit -qm "Build result"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci > push.txt 2>&1 || { echo "::error title=push::$(tr '\n' ' ' < push.txt | sed 's/x-access-token:[^@]*@//g')"; exit 1; }
+          git init -q -b ci-${{ matrix.os }}; git config user.name ci; git config user.email ci@users.noreply.github.com; echo "${{ github.sha }}" > sha.txt; git add -A; git commit -qm "Build result"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-${{ matrix.os }} > push.txt 2>&1 || { echo "::error title=push::$(tr '\n' ' ' < push.txt | sed 's/x-access-token:[^@]*@//g')"; exit 1; }
