@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Afterglow">
+<meta name="theme-color" content="#000000"><meta name="referrer" content="no-referrer">
+<title>Afterglow</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<main id="player" hidden>
+  <div id="bar">
+    <div id="names"><div id="title"></div><div id="artist"></div></div>
+    <div id="seekrow"><span id="now">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Song position"><span id="len">0:00</span></div>
+    <div id="buttons">
+      <button data-cmd="previous" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h2.4v14H6zM20 5v14L9.5 12z"/></svg></button>
+      <button id="toggle" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M7 4.5v15L20 12z"/></svg></button>
+      <button data-cmd="next" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M15.6 5H18v14h-2.4zM4 5v14l10.5-7z"/></svg></button>
+    </div>
+    <div id="foot">
+      <div class="seg" data-set="display" role="group" aria-label="Display"></div>
+      <button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 6h9v2H4zm13 0h3v2h-3zM14 4h2v6h-2zM4 11h3v2H4zm7 0h9v2h-9zM8 9h2v6H8zm-4 7h9v2H4zm13 0h3v2h-3zm-3-2h2v6h-2z"/></svg></button>
+    </div>
+  </div>
+</main>
+
+<section id="welcome" hidden>
+  <h1>Afterglow</h1>
+  <p id="lead">Lyrics, glow and visuals for whatever you play on Spotify.</p>
+  <form id="setup" hidden>
+    <label for="cid">Spotify Client ID</label>
+    <input id="cid" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="32" placeholder="32 letters and numbers">
+    <p>In your Spotify app's settings, add this Redirect URI exactly:</p><code id="uri"></code>
+  </form>
+  <p id="problem" role="alert"></p>
+  <button id="connect" class="main">Connect Spotify</button>
+  <button id="demo" class="plain">See a demo</button>
+</section>
+
+<div id="toast" role="status"></div>
+<div id="shade" hidden></div>
+<section id="sheet" aria-label="Settings" hidden>
+  <header><h2>Settings</h2><button id="done">Done</button></header>
+  <h3>Text</h3><div class="seg" data-set="font"></div>
+  <h3>Text color</h3><div class="seg" data-set="ink"></div>
+  <h3>Text motion</h3><div class="seg" data-set="motion"></div>
+  <label class="row">Text size<input type="range" data-set="size" min="0.7" max="1.4" step="0.05"></label>
+  <label class="row">Lyric timing<output id="offsetOut"></output><input type="range" data-set="offset" min="-2" max="2" step="0.1"></label>
+  <label class="row">Show lyrics<input type="checkbox" data-set="lyricsOn"></label>
+  <h3>Beat</h3>
+  <button id="tap">Tap along to the beat</button>
+  <div class="row"><span id="beatNote">Play a song to find its beat.</span><button id="untap">Reset</button></div>
+  <h3>Edge glow</h3><div class="seg" data-set="glowAnim"></div>
+  <label class="row">Show glow<input type="checkbox" data-set="glowOn"></label>
+  <label class="row">Border<input type="range" data-set="thickness" min="1" max="12" step="0.5"></label>
+  <label class="row">Glow<input type="range" data-set="glow" min="4" max="40" step="1"></label>
+  <h3>Cover effect</h3><div class="seg" data-set="effect"></div>
+  <label class="row">Picture behind lyrics<input type="range" data-set="behind" min="0" max="1" step="0.05"></label>
+  <button id="out" class="plain">Disconnect Spotify</button>
+</section>
+<script type="module" src="app.js"></script>
+</body></html>
