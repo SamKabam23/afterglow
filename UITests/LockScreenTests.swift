@@ -15,7 +15,7 @@ final class LockScreenTests: XCTestCase {
     func lock() { XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton")); sleep(2); XCUIDevice.shared.press(.home); sleep(1) }
 
     @MainActor func testLockScreen() throws {
-        let start = Date.now.timeIntervalSince1970 - 40, app = open(style: 0, start: start)
+        let start = Date.now.timeIntervalSince1970 - 5, app = open(style: 0, start: start)
         lock()
         let allow = board.buttons["Allow"]; if allow.waitForExistence(timeout: 15) { print("CARD allow tapped"); allow.tap(); sleep(2) }
         func film(_ name: String, _ n: Int) { for k in 0..<n { shot(String(format: "%@%02d-%03d", name, k, Int((Date.now.timeIntervalSince1970 - start) * 10))); usleep(900_000) } }
