@@ -18,7 +18,7 @@ final class LockScreenTests: XCTestCase {
         let start = Date.now.timeIntervalSince1970 - 5, app = open(style: 0, start: start)
         lock()
         let allow = board.buttons["Allow"]; if allow.waitForExistence(timeout: 15) { print("CARD allow tapped"); allow.tap(); sleep(2) }
-        func film(_ name: String, _ n: Int) { for k in 0..<n { shot(String(format: "%@%02d-%03d", name, k, Int((Date.now.timeIntervalSince1970 - start) * 10))); usleep(900_000) } }
+        func film(_ name: String, _ n: Int) { for k in 0..<n where k % 1 == 0 { shot(String(format: "%@%02d-%03d", name, k, Int((Date.now.timeIntervalSince1970 - start) * 10))); usleep(900_000) } }
         func press(_ label: String) { let b = board.buttons[label]; print(String(format: "CARD press %@ at %.1f exists=%d", label, Date.now.timeIntervalSince1970 - start, b.exists ? 1 : 0)); if b.exists { b.tap() }; print(String(format: "CARD pressed at %.1f", Date.now.timeIntervalSince1970 - start)) }
         film("a", 10); press("Pause"); film("b", 8); press(board.buttons["Play"].exists ? "Play" : "Pause"); film("c", 6); press("Next song"); film("d", 10)
         XCTAssertTrue(card(has: "Blinding Lights", within: 20), "skip did not reach the card")

@@ -20,7 +20,7 @@ struct LyricsCard: Widget {
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) { Artwork(s: s).frame(width: 52, height: 52) }
                 DynamicIslandExpandedRegion(.trailing) { Buttons(s: s).padding(.top, 6) }
-                DynamicIslandExpandedRegion(.bottom) { Lyric(s: s, size: 20).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4) }
+                DynamicIslandExpandedRegion(.bottom) { Lyric(s: s, size: 16).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4) }
             } compactLeading: { Artwork(s: s).frame(width: 24, height: 24) }
             compactTrailing: { Image(systemName: "waveform").foregroundStyle(s.a).symbolEffect(.bounce, value: s.beat) }
             minimal: { Image(systemName: "waveform").foregroundStyle(s.a) }
@@ -35,7 +35,7 @@ struct LockCard: View {
         VStack(spacing: 8) {
             HStack(spacing: 14) {
                 Artwork(s: s).frame(width: 74, height: 74)
-                Lyric(s: s, size: 21).frame(maxWidth: .infinity, minHeight: 74, alignment: .leading)
+                Lyric(s: s, size: 18).frame(maxWidth: .infinity, minHeight: 74, alignment: .leading)
             }
             Progress(s: s)
             HStack(spacing: 8) {
@@ -67,20 +67,29 @@ struct Glow: View {
     }
 }
 
+/// Up to three lines. Each lights up from left to right while it is sung, driven by the system's own clock.
 struct Lyric: View {
     let s: Song, size: CGFloat
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(s.line).font(.system(size: size, weight: .semibold)).tracking(-0.3).lineLimit(2).minimumScaleFactor(0.7)
-                .foregroundStyle(LinearGradient(colors: [.white, Color(red: 0.74, green: 0.78, blue: 0.88)], startPoint: .top, endPoint: .bottom))
-                .shadow(color: s.a.opacity(0.7), radius: 8)
-                .id(s.line + "\(s.beat)").transition(.blurReplace)
-            if !s.next.isEmpty {
-                Text(s.next).font(.system(size: size * 0.66, weight: .medium)).foregroundStyle(.white.opacity(0.45)).lineLimit(1)
-                    .id("next" + s.next + "\(s.beat)").transition(.blurReplace)
-            }
+        VStack(alignment: .leading, spacing: size * 0.22) {
+            if s.lines.isEmpty { Text(s.message).font(.system(size: size * 1.1, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.7) }
+            else { ForEach(s.lines, id: \.self) { line($0) } }
         }
-        .animation(.smooth(duration: 0.45), value: s.beat)
+        .id(s.lines).transition(.blurReplace)
+        .animation(.smooth(duration: 0.45), value: s.lines)
+        .shadow(color: s.a.opacity(0.55), radius: 7)
+    }
+    func words(_ l: Sung) -> some View { Text(l.text).font(.system(size: size, weight: .semibold)).tracking(-0.3).lineLimit(1).minimumScaleFactor(0.55) }
+    @ViewBuilder func line(_ l: Sung) -> some View {
+        let bright = LinearGradient(colors: [.white, Color(red: 0.78, green: 0.82, blue: 0.92)], startPoint: .top, endPoint: .bottom)
+        if s.playing {
+            words(l).foregroundStyle(.white.opacity(0.36)).overlay {
+                words(l).foregroundStyle(bright).mask {
+                    ProgressView(timerInterval: s.start.addingTimeInterval(l.from)...s.start.addingTimeInterval(max(l.to, l.from + 0.2)), countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
+                        .progressViewStyle(.linear).tint(.white).scaleEffect(x: 1.02, y: 14)
+                }
+            }
+        } else { words(l).foregroundStyle(bright).opacity(l.from <= s.paused ? 1 : 0.36) }
     }
 }
 
@@ -88,8 +97,8 @@ struct Progress: View {
     let s: Song
     var body: some View {
         Group {
-            if s.playing { ProgressView(timerInterval: s.start...max(s.end, s.start.addingTimeInterval(1)), countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() }) }
-            else { ProgressView(value: min(max(s.paused, 0), 1)) }
+            if s.playing { ProgressView(timerInterval: s.start...s.start.addingTimeInterval(max(s.length, 1)), countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() }) }
+            else { ProgressView(value: min(max(s.paused / max(s.length, 1), 0), 1)) }
         }.tint(.white).frame(height: 4)
     }
 }

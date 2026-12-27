@@ -13,7 +13,7 @@ func note(_ text: @autoclosure () -> String) {
 @MainActor final class Engine: NSObject, CLLocationManagerDelegate {
     static let shared = Engine()
     private var track: Track?, lines: [Line] = [], lyricsState = "", playing = false, base = 0.0, at = Date.now
-    private var card = LyricsActivity.ContentState(), activity: Activity<LyricsActivity>?, born = Date.now, sent = -2, lastSend = Date.distantPast
+    private var card = LyricsActivity.ContentState(), activity: Activity<LyricsActivity>?, born = Date.now, window = 0, lastSend = Date.distantPast
     private var active = false, heardPage = Date.distantPast, stopped: Date? = .now, blockedUntil = Date.distantPast
     private var poller: Task<Void, Never>?, ticker: Task<Void, Never>?, loader: Task<Void, Never>?, sender: Task<Void, Never>?, watcher: Task<Void, Never>?
     private let place = CLLocationManager()
@@ -27,6 +27,12 @@ func note(_ text: @autoclosure () -> String) {
         place.desiredAccuracy = kCLLocationAccuracyThreeKilometers; place.distanceFilter = 5000   // cell-tower only: tiny battery cost
         place.pausesLocationUpdatesAutomatically = false
         card.style = UserDefaults.standard.integer(forKey: "display")
+        for c in Control.allCases {
+            CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, name, _, _ in
+                guard let raw = name?.rawValue as String?, let c = Control.allCases.first(where: { $0.signal.rawValue as String == raw }) else { return }
+                Task { @MainActor in await Engine.shared.control(c) }
+            }, c.signal.rawValue, nil, .deliverImmediately)
+        }
         Task { for old in Activity<LyricsActivity>.activities { await old.end(nil, dismissalPolicy: .immediate) } }
     }
 
@@ -40,7 +46,7 @@ func note(_ text: @autoclosure () -> String) {
         Task { guard await Spotify.shared.signedIn, on else { return }; stayAwake(); showCard(); run() }
     }
     func finish() {
-        poller?.cancel(); poller = nil; ticker?.cancel(); ticker = nil; loader?.cancel(); watcher?.cancel(); track = nil; lines = []; playing = false; sent = -2
+        poller?.cancel(); poller = nil; ticker?.cancel(); ticker = nil; loader?.cancel(); watcher?.cancel(); track = nil; lines = []; playing = false; window = 0
         place.stopUpdatingLocation(); place.allowsBackgroundLocationUpdates = false
         if let a = activity { activity = nil; Task { await a.end(nil, dismissalPolicy: .immediate) } }
     }
@@ -95,13 +101,13 @@ func note(_ text: @autoclosure () -> String) {
         if new || jumped || flipped || ticker == nil { tick() }
     }
     private func load(_ t: Track) {
-        lines = []; lyricsState = "Finding lyrics"; card.art = nil; loader?.cancel()
+        lines = []; window = 0; lyricsState = "Finding lyrics"; card.art = nil; loader?.cancel()
         loader = Task { [weak self] in
             async let cover = Cover.load(t.art)
             var found: [Line]?
             for wait in [0.0, 2, 5] { if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }; found = try? await Lyrics.fetch(t); if found != nil || Task.isCancelled { break } }
             guard let self, !Task.isCancelled, self.track?.id == t.id else { return }
-            self.lines = found ?? []; self.lyricsState = found == nil ? "Can't reach the lyrics" : self.lines.isEmpty ? "No synced lyrics" : "\u{266A}"
+            self.lines = (found ?? []).filter { $0.text.contains(where: \.isLetter) || $0.text.contains(where: \.isNumber) }; self.window = 0; self.lyricsState = found == nil ? "Can't reach the lyrics" : self.lines.isEmpty ? "No synced lyrics" : "\u{266A}"
             if let c = await cover, !Task.isCancelled, self.track?.id == t.id { self.card.art = c.0; self.card.c1 = c.1; self.card.c2 = c.2 }
             self.push(force: true); self.tick()
         }
@@ -132,23 +138,25 @@ func note(_ text: @autoclosure () -> String) {
         // iOS ends a card after 8 hours, so opening the app replaces one that is getting old.
         if let a = activity { if Date.now.timeIntervalSince(born) < 3600 { return }; activity = nil; Task { await a.end(nil, dismissalPolicy: .immediate) } }
         guard let a = try? Activity.request(attributes: LyricsActivity(), content: .init(state: card, staleDate: nil)) else { return }
-        activity = a; born = .now; sent = -2; push(force: true)
+        activity = a; born = .now; push(force: true)
         watcher?.cancel()
         watcher = Task { [weak self] in for await s in a.activityStateUpdates where s == .ended || s == .dismissed { if self?.activity?.id == a.id { self?.activity = nil }; return } }
     }
     private func push(force: Bool = false) {
         guard activity != nil else { return }
-        let i = lines.lastIndex { $0.start <= lyricTime } ?? -1
-        guard force || i != sent else { return }
-        sent = i
+        // The card holds three lines and lights them itself, so it only needs new ones every second line.
+        let i = lines.lastIndex { $0.start <= lyricTime } ?? -1, moved = i < window || i >= window + 2
+        guard force || (moved && max(i, 0) != window) else { return }
+        if moved { window = max(i, 0) }
         if let t = track {
-            card.title = String(t.title.prefix(60)); card.artist = String(t.artists.prefix(60))
-            let now = i >= 0 ? lines[i].text : ""
-            card.line = String((lines.isEmpty ? lyricsState : now.isEmpty ? "\u{266A}" : now).prefix(130))
-            card.next = String((lines.dropFirst(i + 1).first { !$0.text.isEmpty }?.text ?? "").prefix(90))
-            card.playing = playing; card.start = .now.addingTimeInterval(-position); card.end = card.start.addingTimeInterval(max(t.duration, 1)); card.paused = t.duration > 0 ? position / t.duration : 0
+            card.title = String(t.title.prefix(60)); card.artist = String(t.artists.prefix(60)); card.message = lyricsState
+            card.lines = lines.indices.dropFirst(window).prefix(3).map { k in
+                let l = lines[k], next = k + 1 < lines.count ? lines[k + 1].start : max(t.duration, l.start + 4), sing = Double(l.text.count) * 0.075 + 0.6
+                return Sung(text: String(l.text.prefix(90)), from: ((l.start - offset) * 100).rounded() / 100, to: ((min(next, l.start + sing) - offset) * 100).rounded() / 100)
+            }
+            card.playing = playing; card.start = .now.addingTimeInterval(-position); card.length = max(t.duration, 1); card.paused = position
         }
-        if !force || playing { card.beat += 1 }
+        card.beat += 1
         // Bunched changes become one update, always carrying the newest line.
         guard sender == nil else { return }
         let wait = max(0, 0.7 - Date.now.timeIntervalSince(lastSend))
@@ -156,8 +164,9 @@ func note(_ text: @autoclosure () -> String) {
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
             guard let self else { return }
             self.sender = nil; self.lastSend = .now
-            let c = self.card, bytes = (try? JSONEncoder().encode(c).count) ?? 0
-            note("send playing=\(c.playing) bytes=\(bytes) \(c.title): \(c.line)")
+            var c = self.card, bytes = (try? JSONEncoder().encode(c).count) ?? 0
+            if bytes > 3900 { c.art = nil; bytes = -bytes }      // over iOS's limit the whole update would be refused
+            note("send playing=\(c.playing) bytes=\(bytes) \(c.title): \(c.lines.map(\.text).joined(separator: " / "))")
             await self.activity?.update(.init(state: c, staleDate: nil))
             note("sent #\(c.beat)")
         }
