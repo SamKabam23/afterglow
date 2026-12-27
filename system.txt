@@ -1,0 +1,1 @@
+2026-12-27 00:22:22.987 E  liveactivitiesd[19024:19fe5] [com.apple.BoardServices:XPCErrors] [S:7] Error received: Connection invalidated.

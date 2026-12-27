@@ -1,0 +1,93 @@
+90.60 active=false location=0
+93.36 active=true location=0
+95.65 send playing=false bytes=210 Afterglow: Play something in Spotify
+95.82 active=false location=0
+95.83 sent #0
+96.54 send playing=true bytes=227 Levitating: Finding lyrics
+96.61 sent #1
+101.46 send playing=true bytes=2806 Levitating: You, moonlight, you're my starlight (you're the moonlight)
+101.49 sent #2
+102.14 send playing=true bytes=2773 Levitating: I need you all night, come on, dance with me
+102.15 sent #3
+105.43 active=true location=4
+106.39 send playing=true bytes=2761 Levitating: I'm levitating (whoo)
+106.40 sent #4
+107.68 send playing=true bytes=2772 Levitating: You can fly away with me tonight
+107.69 sent #5
+110.03 send playing=true bytes=2770 Levitating: You can fly away with me tonight
+110.04 sent #6
+111.14 active=false location=4
+112.43 send playing=true bytes=2766 Levitating: Baby, let me take you for a ride
+112.43 sent #7
+114.03 send playing=true bytes=2754 Levitating: Yeah, yeah, yeah, yeah, yeah
+114.13 sent #8
+115.81 send playing=true bytes=2761 Levitating: I'm levitating (whoo)
+117.05 send playing=true bytes=2773 Levitating: You can fly away with me tonight
+118.56 sent #9
+118.63 sent #10
+120.86 send playing=true bytes=2773 Levitating: You can fly away with me tonight
+121.93 send playing=true bytes=2776 Levitating: Baby, let me take you for a ride
+122.41 sent #11
+122.47 sent #12
+123.10 active=true location=4
+123.42 send playing=true bytes=2788 Levitating: Yeah, yeah, yeah, yeah, yeah (whoo)
+123.44 sent #13
+125.91 send playing=true bytes=2798 Levitating: My love is like a rocket, watch it blast off
+125.97 sent #14
+128.00 active=false location=4
+131.31 send playing=true bytes=2781 Levitating: And even if I wanted to, I can't stop
+131.32 sent #15
+132.74 send playing=true bytes=2788 Levitating: Yeah, yeah, yeah, yeah, yeah (whoo)
+132.75 sent #16
+134.97 send playing=true bytes=2799 Levitating: My love is like a rocket, watch it blast off
+134.98 sent #17
+137.11 send playing=true bytes=2792 Levitating: And I'm feeling so electric, dance my arse off
+137.25 sent #18
+140.29 send playing=true bytes=2774 Levitating: And even if I wanted to, I can't stop
+140.75 sent #19
+142.45 send playing=true bytes=2764 Levitating: Yeah, yeah, yeah, yeah, yeah
+142.62 sent #20
+144.96 send playing=true bytes=2764 Levitating: You want me, I want you, baby
+144.96 sent #21
+147.25 send playing=true bytes=2767 Levitating: My sugarboo, I'm levitating
+147.26 sent #22
+149.78 send playing=true bytes=2788 Levitating: The Milky Way, we're renegading
+149.81 sent #23
+153.31 send playing=true bytes=2813 Levitating: I got you (yeah), moonlight, you're my starlight
+153.32 sent #24
+158.03 send playing=true bytes=2786 Levitating: I need you all night (all night), come on, dance with me
+158.04 sent #25
+162.43 send playing=true bytes=2772 Levitating: I'm levitating (whoo)
+162.45 sent #26
+163.57 send playing=true bytes=2783 Levitating: You can fly away with me tonight (tonight)
+163.63 sent #27
+165.85 send playing=true bytes=2773 Levitating: You can fly away with me tonight
+165.92 sent #28
+168.35 send playing=true bytes=2798 Levitating: Baby, let me take you for a ride
+168.36 sent #29
+170.12 send playing=true bytes=2785 Levitating: Yeah, yeah, yeah, yeah, yeah (let me take you for a ride)
+170.24 sent #30
+171.54 send playing=true bytes=2770 Levitating: I'm levitating (whoo)
+171.62 sent #31
+172.99 send playing=true bytes=2781 Levitating: You can fly away with me tonight (tonight)
+172.99 sent #32
+175.44 send playing=true bytes=2773 Levitating: You can fly away with me tonight
+175.45 sent #33
+177.68 send playing=true bytes=2798 Levitating: Baby, let me take you for a ride
+177.69 sent #34
+179.18 send playing=true bytes=2830 Levitating: Yeah, yeah, yeah, yeah, yeah (let me take you for a ride)
+179.24 sent #35
+181.32 send playing=true bytes=2848 Levitating: I got you, moonlight, you're my starlight (you are my starlight)
+181.44 sent #36
+185.98 send playing=true bytes=2798 Levitating: I need you all night, come on, dance with me (come on, dance with me, baby)
+185.99 sent #37
+190.45 send playing=true bytes=2781 Levitating: I'm levitating
+190.46 sent #38
+191.17 send playing=true bytes=2811 Levitating: You, moonlight, you're my starlight (you're the moonlight)
+191.18 sent #39
+195.23 send playing=true bytes=2767 Levitating: I need you all night, come on, dance with me
+195.26 sent #40
+199.73 send playing=true bytes=2723 Levitating: I'm levitating
+199.75 sent #41
+200.46 send playing=true bytes=2712 Levitating: ♪
+200.48 sent #42

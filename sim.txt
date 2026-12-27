@@ -1,0 +1,9 @@
+CARD press Pause at 207.7 exists=0
+CARD pressed at 209.4
+CARD press Pause at 241.9 exists=0
+CARD pressed at 243.5
+CARD press Next song at 269.5 exists=0
+CARD pressed at 270.6
+/Users/runner/work/afterglow/afterglow/UITests/LockScreenTests.swift:24: error: -[AfterglowUITests.LockScreenTests testLockScreen] : XCTAssertTrue failed - skip did not reach the card
+Test Case '-[AfterglowUITests.LockScreenTests testLockScreen]' failed (308.445 seconds).
+** TEST FAILED **
