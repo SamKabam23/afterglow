@@ -1,6 +1,7 @@
+import CryptoKit
 import UIKit
 
-struct Line { var start: Double, text: String }
+struct Line: Codable { var start: Double, text: String }
 
 enum Lyrics {
     static func parse(_ lrc: String) -> [Line] {
@@ -13,12 +14,25 @@ enum Lyrics {
         }
         return out.sorted { $0.start < $1.start }
     }
+    /// Lyrics already found are kept on the phone, so a song played before needs no connection.
+    private static func saved(_ t: Track) -> URL {
+        let dir = URL.cachesDirectory.appending(path: "lyrics"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appending(path: SHA256.hash(data: Data(t.id.utf8)).map { String(format: "%02x", $0) }.joined() + ".json")
+    }
+    static func fetch(_ t: Track, patience: Double = 8) async throws -> [Line] {
+        let file = saved(t)
+        if let d = try? Data(contentsOf: file), let l = try? JSONDecoder().decode([Line].self, from: d), !l.isEmpty { return l }
+        let l = try await search(t, patience)
+        // Must stay readable while the phone is locked.
+        if !l.isEmpty, let d = try? JSONEncoder().encode(l) { try? d.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
+        return l
+    }
     /// Empty when the song has no synced lyrics; throws when the service can't be reached.
-    static func fetch(_ t: Track) async throws -> [Line] {
+    private static func search(_ t: Track, _ patience: Double) async throws -> [Line] {
         func get(_ path: String, _ q: [String: String]) async throws -> Any? {
             var c = URLComponents(string: "https://lrclib.net/api/" + path)!; c.queryItems = q.map { .init(name: $0, value: $1) }
             c.percentEncodedQuery = c.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
-            let (d, r) = try await URLSession.shared.data(from: c.url!), code = (r as? HTTPURLResponse)?.statusCode ?? 0
+            let (d, r) = try await URLSession.shared.data(for: URLRequest(url: c.url!, timeoutInterval: patience)), code = (r as? HTTPURLResponse)?.statusCode ?? 0
             if code == 404 { return nil }; guard code == 200 else { throw URLError(.badServerResponse) }
             return try JSONSerialization.jsonObject(with: d)
         }
@@ -37,7 +51,7 @@ enum Lyrics {
 /// A cover small enough for the lock screen's 4 KB limit, and its two colours.
 enum Cover {
     static func load(_ url: String) async -> (Data?, [Double], [Double])? {
-        guard let u = URL(string: url), let (d, _) = try? await URLSession.shared.data(from: u), let img = UIImage(data: d)?.cgImage else { return nil }
+        guard let u = URL(string: url), let (d, _) = try? await URLSession.shared.data(for: URLRequest(url: u, timeoutInterval: 8)), let img = UIImage(data: d)?.cgImage else { return nil }
         let (a, b) = colors(img)
         return (shrink(img), a, b)
     }

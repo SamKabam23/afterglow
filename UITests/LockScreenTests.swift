@@ -24,4 +24,15 @@ final class LockScreenTests: XCTestCase {
         XCTAssertTrue(card(has: "Blinding Lights", within: 20), "skip did not reach the card")
         app.terminate()
     }
+    /// The other two displays, and the start of the song before anyone sings.
+    @MainActor func testDisplays() throws {
+        for (style, name) in [(1, "vinyl"), (2, "waves")] {
+            let app = open(style: style, start: Date.now.timeIntervalSince1970 - 60)
+            lock()
+            let allow = board.buttons["Allow"]; if allow.waitForExistence(timeout: 4) { allow.tap(); sleep(2) }
+            for k in 0..<4 { shot("\(name)\(k)"); sleep(1) }
+            XCTAssertTrue(card(has: "Levitating", within: 10), "no card with \(name)")
+            app.terminate()
+        }
+    }
 }

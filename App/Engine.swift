@@ -15,7 +15,7 @@ func note(_ text: @autoclosure () -> String) {
     private var track: Track?, lines: [Line] = [], lyricsState = "", playing = false, base = 0.0, at = Date.now
     private var card = LyricsActivity.ContentState(), activity: Activity<LyricsActivity>?, born = Date.now, window = 0, lastSend = Date.distantPast
     private var active = false, heardPage = Date.distantPast, stopped: Date? = .now, blockedUntil = Date.distantPast
-    private var poller: Task<Void, Never>?, ticker: Task<Void, Never>?, loader: Task<Void, Never>?, sender: Task<Void, Never>?, watcher: Task<Void, Never>?
+    private var poller: Task<Void, Never>?, ticker: Task<Void, Never>?, loader: Task<Void, Never>?, painter: Task<Void, Never>?, sender: Task<Void, Never>?, watcher: Task<Void, Never>?
     private let place = CLLocationManager()
     private var on: Bool { get { UserDefaults.standard.object(forKey: "lock") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "lock") } }
     private var offset: Double { UserDefaults.standard.double(forKey: "offset") }
@@ -46,7 +46,7 @@ func note(_ text: @autoclosure () -> String) {
         Task { guard await Spotify.shared.signedIn, on else { return }; stayAwake(); showCard(); run() }
     }
     func finish() {
-        poller?.cancel(); poller = nil; ticker?.cancel(); ticker = nil; loader?.cancel(); watcher?.cancel(); track = nil; lines = []; playing = false; window = 0
+        poller?.cancel(); poller = nil; ticker?.cancel(); ticker = nil; loader?.cancel(); painter?.cancel(); watcher?.cancel(); track = nil; lines = []; playing = false; window = 0
         place.stopUpdatingLocation(); place.allowsBackgroundLocationUpdates = false
         if let a = activity { activity = nil; Task { await a.end(nil, dismissalPolicy: .immediate) } }
     }
@@ -103,13 +103,21 @@ func note(_ text: @autoclosure () -> String) {
     private func load(_ t: Track) {
         lines = []; window = 0; lyricsState = "Finding lyrics"; card.art = nil; loader?.cancel()
         loader = Task { [weak self] in
-            async let cover = Cover.load(t.art)
             var found: [Line]?
-            for wait in [0.0, 2, 5] { if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }; found = try? await Lyrics.fetch(t); if found != nil || Task.isCancelled { break } }
+            for wait in [0.0, 1, 2, 5, 10, 20] { if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }; do { found = try await Lyrics.fetch(t, patience: 8 + wait * 2) } catch { note("lyrics failed: \((error as NSError).domain) \((error as NSError).code)") }; if found != nil || Task.isCancelled { break } }
             guard let self, !Task.isCancelled, self.track?.id == t.id else { return }
             self.lines = (found ?? []).filter { $0.text.contains(where: \.isLetter) || $0.text.contains(where: \.isNumber) }; self.window = 0; self.lyricsState = found == nil ? "Can't reach the lyrics" : self.lines.isEmpty ? "No synced lyrics" : "\u{266A}"
-            if let c = await cover, !Task.isCancelled, self.track?.id == t.id { self.card.art = c.0; self.card.c1 = c.1; self.card.c2 = c.2 }
             self.push(force: true); self.tick()
+        }
+        painter?.cancel()
+        painter = Task { [weak self] in      // on its own, so a slow connection never makes one wait for the other
+            for wait in [0.0, 1, 3, 8, 20] {
+                if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+                if Task.isCancelled { return }
+                guard let c = await Cover.load(t.art) else { continue }
+                guard let self, !Task.isCancelled, self.track?.id == t.id else { return }
+                self.card.art = c.0; self.card.c1 = c.1; self.card.c2 = c.2; self.push(force: true); return
+            }
         }
     }
     /// Sleeps until the next line is due, then shows it.

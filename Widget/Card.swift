@@ -79,7 +79,9 @@ struct Lyric: View {
         .animation(.smooth(duration: 0.45), value: s.lines)
         .shadow(color: s.a.opacity(0.55), radius: 7)
     }
-    func words(_ l: Sung) -> some View { Text(l.text).font(.system(size: size, weight: .semibold)).tracking(-0.3).lineLimit(1).minimumScaleFactor(0.55) }
+    /// One size for all three lines, set by the longest, so a long line doesn't end up tiny beside big ones.
+    var even: CGFloat { min(size, max(size * 0.76, size * 29 / CGFloat(max(s.lines.map(\.text.count).max() ?? 1, 1)))) }
+    func words(_ l: Sung) -> some View { Text(l.text).font(.system(size: even, weight: .semibold)).tracking(-0.3).lineLimit(1).minimumScaleFactor(0.55) }
     @ViewBuilder func line(_ l: Sung) -> some View {
         let bright = LinearGradient(colors: [.white, Color(red: 0.78, green: 0.82, blue: 0.92)], startPoint: .top, endPoint: .bottom)
         if s.playing {
