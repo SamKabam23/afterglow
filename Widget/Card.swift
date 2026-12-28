@@ -155,25 +155,38 @@ struct Vinyl: View {
     }
 }
 
+/// Rounded peaks of light standing on a dark mirror, like the waves in the app. iOS only redraws the card when a new
+/// line arrives, so the peaks glide to new heights then.
 struct Waves: View {
     let s: Song
     var body: some View {
         ZStack {
-            ForEach(0..<4, id: \.self) { i in
-                Wave(phase: Double(s.beat) * 2.4 + Double(i) * 1.3, height: s.playing ? 0.24 + 0.13 * abs(sin(Double(s.beat * 3 + i))) : 0.05, turns: 1.5 + Double(i) * 0.5)
-                    .stroke(i % 2 == 0 ? s.a : s.b, style: .init(lineWidth: 2, lineCap: .round)).shadow(color: i % 2 == 0 ? s.a : s.b, radius: 4)
+            ForEach(0..<3, id: \.self) { i in
+                let n = Double(s.beat), k = Double(i), c = i == 1 ? s.b : s.a, d = i == 1 ? s.a : s.b
+                let peaks = Peaks(shift: 0.07 * sin(n * 1.3 + k * 2.1), height: s.playing ? 0.75 + 0.25 * sin(n * 2.4 + k * 1.9) : 0.12, seed: k)
+                let light = LinearGradient(colors: [c, d], startPoint: .leading, endPoint: .trailing)
+                ZStack {
+                    peaks.fill(light).opacity(0.3).mask(LinearGradient(colors: [.white, .white.opacity(0.15)], startPoint: .top, endPoint: .init(x: 0.5, y: 0.66)))
+                    peaks.stroke(light, style: .init(lineWidth: 1.6, lineCap: .round, lineJoin: .round)).shadow(color: c, radius: 4)
+                    peaks.stroke(light, lineWidth: 1.6).blur(radius: 1.2).scaleEffect(x: 1, y: -0.5, anchor: .init(x: 0.5, y: Peaks.floor)).opacity(0.35)
+                }
             }
-        }.animation(.easeInOut(duration: 1.9), value: s.beat)
+        }
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .white, location: 0.14), .init(color: .white, location: 0.86), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
+        .animation(.easeInOut(duration: 1.9), value: s.beat)
     }
 }
-struct Wave: Shape {
-    var phase: Double, height: Double, turns: Double
-    var animatableData: AnimatablePair<Double, Double> { get { .init(phase, height) } set { phase = newValue.first; height = newValue.second } }
+struct Peaks: Shape {
+    static let floor = 0.68
+    var shift: Double, height: Double, seed: Double
+    var animatableData: AnimatablePair<Double, Double> { get { .init(shift, height) } set { shift = newValue.first; height = newValue.second } }
     func path(in r: CGRect) -> Path {
+        let at = [0.24 + seed * 0.09, 0.62 + seed * 0.1], tall = [0.36 + 0.2 * abs(sin(seed * 2 + 0.6)), 0.3 + 0.26 * abs(cos(seed * 1.7))]
         var p = Path()
-        for i in 0...40 {
-            let x = Double(i) / 40, c = x * 2 - 1, y = 0.5 + height * pow(1 - c * c, 1.4) * sin(x * turns * 2 * .pi + phase)
-            let q = CGPoint(x: r.minX + r.width * x, y: r.minY + r.height * y)
+        for i in 0...60 {
+            let x = Double(i) / 60; var y = 0.0
+            for k in 0..<2 { let d = (x - at[k] - shift) / 0.085; y += tall[k] * height * exp(-d * d * 0.62) }
+            let q = CGPoint(x: r.minX + r.width * x, y: r.minY + r.height * (Peaks.floor - y))
             if i == 0 { p.move(to: q) } else { p.addLine(to: q) }
         }
         return p
