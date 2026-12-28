@@ -27,6 +27,15 @@ enum Lyrics {
         if !l.isEmpty, let d = try? JSONEncoder().encode(l) { try? d.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
         return l
     }
+    /// Listed lengths are often wrong, or differ only by silence at the end. So when none match, lyrics are still
+    /// trusted if most versions, and at least three, start and end their singing at the same moments, within this song.
+    private static func agreed(_ all: [[Line]], _ duration: Double) -> [Line]? {
+        let spans = all.map { l -> (Double, Double) in let sung = l.filter { !$0.text.isEmpty }; return (sung.first?.start ?? -9, sung.last?.start ?? 9e9) }
+        func like(_ i: Int) -> Int { spans.filter { abs($0.0 - spans[i].0) < 0.7 && abs($0.1 - spans[i].1) < 0.7 }.count }
+        guard let i = spans.indices.max(by: { like($0) < like($1) }), like(i) >= 3, like(i) * 2 > all.count,
+              spans[i].0 >= 0, spans[i].1 < duration - 1, spans[i].1 > duration * 0.6 else { return nil }
+        return all[i]
+    }
     /// Empty when the song has no synced lyrics; throws when the service can't be reached.
     private static func search(_ t: Track, _ patience: Double) async throws -> [Line] {
         func get(_ path: String, _ q: [String: String]) async throws -> Any? {
@@ -41,8 +50,9 @@ enum Lyrics {
         let clean = t.title.replacing(/\s*(\(|\[| - ).*$/, with: "")
         for title in clean.isEmpty || clean == t.title ? [t.title] : [t.title, clean] {
             let hits = (try await get("search", ["artist_name": t.artist, "track_name": title]) as? [[String: Any]] ?? [])
-                .compactMap { h -> (Double, String)? in guard let s = h["syncedLyrics"] as? String, let d = h["duration"] as? Double, abs(d - t.duration) < 4 else { return nil }; return (abs(d - t.duration), s) }
-            if let best = hits.min(by: { $0.0 < $1.0 }) { return parse(best.1) }
+                .compactMap { h -> (Double, String)? in guard let s = h["syncedLyrics"] as? String, let d = h["duration"] as? Double else { return nil }; return (abs(d - t.duration), s) }
+            if let best = hits.min(by: { $0.0 < $1.0 }), best.0 < 4 { return parse(best.1) }
+            if let l = agreed(hits.map { parse($0.1) }, t.duration) { return l }
         }
         return []
     }
