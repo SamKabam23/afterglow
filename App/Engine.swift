@@ -106,7 +106,7 @@ func note(_ text: @autoclosure () -> String) {
             var found: [Line]?
             for wait in [0.0, 1, 2, 5, 10, 20] { if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }; do { found = try await Lyrics.fetch(t, patience: 8 + wait * 2) } catch { note("lyrics failed: \((error as NSError).domain) \((error as NSError).code)") }; if found != nil || Task.isCancelled { break } }
             guard let self, !Task.isCancelled, self.track?.id == t.id else { return }
-            self.lines = (found ?? []).filter { $0.text.contains(where: \.isLetter) || $0.text.contains(where: \.isNumber) }; self.window = 0; self.lyricsState = found == nil ? "Can't reach the lyrics" : self.lines.isEmpty ? "No synced lyrics" : "\u{266A}"
+            self.lines = (found ?? []).filter { $0.text.contains(where: \.isLetter) || $0.text.contains(where: \.isNumber) }; self.window = 0; self.lyricsState = found == nil ? "Can't reach the lyrics" : self.lines.isEmpty ? "No lyrics found" : "\u{266A}"
             self.push(force: true); self.tick()
         }
         painter?.cancel()
