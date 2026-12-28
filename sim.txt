@@ -1,0 +1,9 @@
+Test Case '-[AfterglowUITests.LockScreenTests testDisplays]' passed (118.788 seconds).
+CARD press Pause at 79.1 exists=1
+CARD pressed at 81.2
+CARD press Pause at 94.1 exists=1
+CARD pressed at 96.9
+CARD press Next song at 105.8 exists=1
+CARD pressed at 107.3
+Test Case '-[AfterglowUITests.LockScreenTests testLockScreen]' passed (128.958 seconds).
+** TEST SUCCEEDED **

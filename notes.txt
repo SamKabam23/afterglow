@@ -1,0 +1,98 @@
+76.92 active=false location=0
+77.53 active=true location=0
+78.17 send playing=false bytes=202 Afterglow: 
+78.19 sent #1
+78.78 active=false location=0
+78.90 send playing=true bytes=217 Levitating: 
+78.93 sent #2
+80.69 send playing=true bytes=400 Levitating: You want me, I want you, baby / My sugarboo, I'm levitating / The Milky Way, we're renegading
+80.70 sent #3
+81.44 send playing=true bytes=2897 Levitating: You want me, I want you, baby / My sugarboo, I'm levitating / The Milky Way, we're renegading
+81.45 sent #4
+82.59 active=true location=4
+84.34 send playing=true bytes=2910 Levitating: The Milky Way, we're renegading / Yeah, yeah, yeah, yeah, yeah / I got you, moonlight, you're my starlight
+84.35 sent #5
+86.46 active=false location=4
+87.86 send playing=true bytes=2908 Levitating: I got you, moonlight, you're my starlight / I need you all night, come on, dance with me / I'm levitating
+88.00 sent #6
+88.07 active=true location=4
+88.21 active=false location=4
+97.10 send playing=true bytes=2929 Levitating: I'm levitating / You, moonlight, you're my starlight (you're the moonlight) / I need you all night, come on, dance with me
+97.31 sent #7
+102.12 send playing=true bytes=2913 Levitating: I need you all night, come on, dance with me / I'm levitating (whoo) / You can fly away with me tonight
+102.19 sent #8
+70.53 active=false location=4
+71.00 active=true location=4
+71.24 send playing=false bytes=201 Afterglow: 
+71.33 sent #1
+72.03 send playing=true bytes=432 Levitating: Glitter in the sky, glitter in our eyes / Shining just the way we are / I feel like we're forever, every time we get together
+72.04 sent #3
+72.75 send playing=true bytes=2927 Levitating: Glitter in the sky, glitter in our eyes / Shining just the way we are / I feel like we're forever, every time we get together
+72.77 sent #4
+74.18 send playing=true bytes=2927 Levitating: I feel like we're forever, every time we get together / But whatever, let's get lost on Mars / You want me, I want you, baby
+74.18 sent #5
+79.65 send playing=true bytes=2897 Levitating: You want me, I want you, baby / My sugarboo, I'm levitating / The Milky Way, we're renegading
+79.67 sent #6
+81.20 active=false location=4
+83.51 active=true location=4
+83.53 active=false location=4
+84.36 send playing=true bytes=2910 Levitating: The Milky Way, we're renegading / Yeah, yeah, yeah, yeah, yeah / I got you, moonlight, you're my starlight
+84.39 sent #7
+86.84 active=false location=4
+87.88 send playing=true bytes=2909 Levitating: I got you, moonlight, you're my starlight / I need you all night, come on, dance with me / I'm levitating
+87.96 sent #8
+97.34 send playing=true bytes=2929 Levitating: I'm levitating / You, moonlight, you're my starlight (you're the moonlight) / I need you all night, come on, dance with me
+97.36 sent #9
+102.17 send playing=true bytes=2915 Levitating: I need you all night, come on, dance with me / I'm levitating (whoo) / You can fly away with me tonight
+102.22 sent #10
+107.69 send playing=true bytes=2914 Levitating: You can fly away with me tonight / You can fly away with me tonight / Baby, let me take you for a ride
+107.71 sent #11
+112.45 send playing=true bytes=2899 Levitating: Baby, let me take you for a ride / Yeah, yeah, yeah, yeah, yeah / I'm levitating (whoo)
+112.52 sent #12
+33.30 active=false location=4
+33.79 active=true location=4
+34.05 send playing=false bytes=202 Afterglow: 
+34.06 sent #1
+34.78 send playing=true bytes=2909 Levitating: The Milky Way, we're renegading / Yeah, yeah, yeah, yeah, yeah / I got you, moonlight, you're my starlight
+34.79 sent #4
+36.65 send playing=true bytes=2903 Levitating: I got you, moonlight, you're my starlight / I need you all night, come on, dance with me / I'm levitating
+36.68 sent #5
+43.35 active=false location=4
+45.56 active=false location=4
+45.98 send playing=true bytes=2923 Levitating: I'm levitating / You, moonlight, you're my starlight (you're the moonlight) / I need you all night, come on, dance with me
+46.07 sent #6
+50.73 send playing=true bytes=2921 Levitating: I need you all night, come on, dance with me / I'm levitating / I believe that you're for me, I feel it in our energy
+50.74 sent #7
+60.39 send playing=true bytes=2945 Levitating: I believe that you're for me, I feel it in our energy / I see us written in the stars / We can go wherever, so let's do it now or never, baby
+60.41 sent #8
+65.28 send playing=true bytes=2930 Levitating: We can go wherever, so let's do it now or never, baby / Nothing's ever, ever too far / Glitter in the sky, glitter in our eyes
+65.33 sent #9
+69.85 send playing=true bytes=2930 Levitating: Glitter in the sky, glitter in our eyes / Shining just the way we are / I feel like we're forever, every time we get together
+69.87 sent #10
+74.19 send playing=true bytes=2929 Levitating: I feel like we're forever, every time we get together / But whatever, let's get lost on Mars / You want me, I want you, baby
+74.20 sent #11
+79.60 send playing=true bytes=2898 Levitating: You want me, I want you, baby / My sugarboo, I'm levitating / The Milky Way, we're renegading
+79.62 sent #12
+84.31 send playing=true bytes=2911 Levitating: The Milky Way, we're renegading / Yeah, yeah, yeah, yeah, yeah / I got you, moonlight, you're my starlight
+84.31 sent #13
+87.93 send playing=true bytes=2910 Levitating: I got you, moonlight, you're my starlight / I need you all night, come on, dance with me / I'm levitating
+88.01 sent #14
+95.28 button toggle
+95.28 send playing=false bytes=2911 Levitating: I got you, moonlight, you're my starlight / I need you all night, come on, dance with me / I'm levitating
+95.29 sent #15
+102.72 button toggle
+95.28 send playing=true bytes=2910 Levitating: I got you, moonlight, you're my starlight / I need you all night, come on, dance with me / I'm levitating
+95.29 sent #16
+97.06 send playing=true bytes=2930 Levitating: I'm levitating / You, moonlight, you're my starlight (you're the moonlight) / I need you all night, come on, dance with me
+97.07 sent #17
+102.12 send playing=true bytes=2915 Levitating: I need you all night, come on, dance with me / I'm levitating (whoo) / You can fly away with me tonight
+102.12 sent #18
+106.39 button next
+30.47 send playing=true bytes=236 Blinding Lights: 
+30.49 sent #19
+31.20 send playing=true bytes=2910 Blinding Lights: I been tryna call / I've been on my own for long enough / Maybe you can show me how to love, maybe
+31.21 sent #21
+32.66 send playing=true bytes=2919 Blinding Lights: Maybe you can show me how to love, maybe / I'm going through withdrawals / You don't even have to do too much
+32.67 sent #22
+41.23 send playing=true bytes=2911 Blinding Lights: You don't even have to do too much / You can turn me on with just a touch, baby / I look around and
+41.32 sent #23
