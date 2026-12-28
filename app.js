@@ -44,20 +44,23 @@ function toast(text) { $('toast').textContent = text; $('toast').classList.add('
 
 // ---- Songs ----
 async function setTrack(t) {
-  P.track = t; P.lines = []; P.beat = null; P.shape = null; taps = []; P.duration = t.duration; P.playing = false;
+  P.track = t; P.lines = []; P.guessed = false; P.beat = null; P.shape = null; taps = []; P.duration = t.duration; P.playing = false;
   $('title').textContent = t.title; $('artist').textContent = t.artists || t.artist; $('len').textContent = clock(t.duration);
   poke(); loadArt(t);
   if (demo) return;
   findBeat(t);
-  for (let tries = 0; tries < 3 && P.track === t; tries++) {
+  for (const [i, wait] of [0, 3, 8, 15, 45].entries()) {          // the service is sometimes busy
+    if (wait) await new Promise(r => setTimeout(r, wait * 1000));
+    if (P.track !== t) return;
     try {
-      const lrc = await fetchLyrics(t);
+      const l = await fetchLyrics(t, i === 3);
       if (P.track !== t) return;
-      if (lrc) { P.lines = parse(lrc, t.duration); alignBeat(); } else toast('No synced lyrics for this song');
-      return;
-    } catch { await new Promise(r => setTimeout(r, 2500 * (tries + 1))); }
+      if (l.text) { P.lines = parse(l.text, t.duration); P.guessed = !!l.guessed; alignBeat(); if (l.note && i < 4) toast(l.note); }
+      else if (!P.lines.length) toast(l.instrumental ? 'Instrumental, no lyrics' : 'No lyrics found for this song');
+      if (i !== 3 || !l.note) return;                             // settled for a guess while the service was busy: look once more
+    } catch {}
   }
-  if (P.track === t) toast("Couldn't reach the lyrics service");
+  if (P.track === t && !P.lines.length) toast("Couldn't reach the lyrics service");
 }
 function loadArt(t) {
   if (!t.art) return;
@@ -77,10 +80,10 @@ async function findBeat(t) {
 }
 function alignBeat() {
   const b = P.beat, own = P.track && tapped(P.track.id);
-  const shape = () => { P.shape = new Shape(P.lines, P.beat); };
+  const shape = () => { P.shape = new Shape(P.guessed ? [] : P.lines, P.beat); };
   if (!b) { shape(); return beatNote('No beat found for this song. Tap along to set it.'); }
   if (own) { b.phase = own.phase; b.source = 'taps'; }
-  else { const l = phaseFromLyrics(P.lines, b.period); b.phase = l.phase; b.source = l.sure > 4 ? 'lyrics' : 'guess'; }
+  else { const l = phaseFromLyrics(P.guessed ? [] : P.lines, b.period); b.phase = l.phase; b.source = l.sure > 4 ? 'lyrics' : 'guess'; }
   shape();
   beatNote(Math.round(60 / b.period) + ' beats a minute. ' + { taps: 'Matched to your taps.', lyrics: 'Position estimated from the lyrics; tap along to make it exact.', guess: 'Tap along to line it up.' }[b.source]);
 }

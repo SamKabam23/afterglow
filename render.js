@@ -190,6 +190,10 @@ export class Renderer {
     if (this.mode !== s.display) { this.modeFade -= dt * 5; if (this.modeFade <= 0) { this.modeFade = 0; this.mode = s.display; } } else this.modeFade = Math.min(this.modeFade + dt * 2.5, 1);
     const tall = ch > cw, mixv = clamp((t - this.artChanged) / 0.9, 0, 1), [c1, c2, c3, c4] = this.shown;
     const place = this.mode === 2 ? [tall ? 0.55 : 0.62, 1] : tall ? [0.4, this.mode === 1 ? 0.74 : 0.9] : [0.435, 0.74];
+    if (tall && this.mode !== 2) {                             // small phones: stay clear of the title and buttons
+      const room = ch - 250, wide = this.mode === 0 && s.effect === 2 ? 0.565 : 0.53;
+      place[0] = Math.min(place[0], room / 2 / ch); place[1] = Math.min(place[1], (Math.min(place[0] * ch, room - place[0] * ch) - 6) / wide / cw);
+    }
     const use = q => {
       gl.useProgram(q.p); const v = (n, a, b, c, d) => q.u[n] && gl.uniform4f(q.u[n], a, b, c, d);
       v('uRes', W, H, k, m.time); v('uAudio', m.bass, m.presence, m.treble, m.level); v('uC1', ...c1, 1); v('uC2', ...c2, 1); v('uC3', ...c3, 1); v('uC4', ...c4, 1); v('uWave', m.hit, m.energy, m.burst, 0);
