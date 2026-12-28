@@ -58,14 +58,33 @@ export function tempo(onset) {
     for (let p = 0; p < steps; p++) { let s = 0, c = 0; for (let i = p; i < n - 2; i += lag) { const k = Math.floor(i), f = i - k; s += o[k] * (1 - f) + o[k + 1] * f; c++; } if (s / c > top[0]) top = [s / c, p / FPS]; }
     return top;
   };
-  // A tempo can be mistaken for two thirds or three quarters of the real one; keep whichever grid hits harder.
-  const near = b => { let m = 0; for (let x = b * 0.99; x < b * 1.01; x += 0.1) m = Math.max(m, comb(x)[0]); return m; };
-  const own = near(bpm); for (const k of [1.5, 0.75]) if (bpm * k > 65 && bpm * k < 185 && near(bpm * k) > own * 1.08) { bpm *= k; break; }
+  // A tempo can be mistaken for a simple fraction of the real one. Keep the grid whose beats are most evenly filled:
+  // square roots stop a few huge hits from making up for beats with nothing on them.
+  const even = b => { let m = 0; for (let x = b * 0.99; x <= b * 1.01; x += b * 0.0025) { const lag = FPS * 60 / x; let s = 0, c = 0;
+    for (let i = comb(x)[1] * FPS; i < n - 3; i += lag) { const k = Math.max(Math.round(i), 1); s += Math.sqrt(Math.max(o[k - 1], o[k], o[k + 1])); c++; } m = Math.max(m, s / (c || 1)); } return m; };
+  const own = even(bpm); for (const k of [1.5, 0.75, 4 / 3, 2 / 3]) if (bpm * k > 65 && bpm * k < 185 && even(bpm * k) > own * 1.08) { bpm *= k; break; }
+  // Under 80 a minute is nearly always a faster song counted at half speed, as long as something lands in between.
+  if (bpm < 80 && comb(bpm * 2)[0] > comb(bpm)[0] * 0.5) bpm *= 2;
   let fine = [0, 0, bpm];
   for (let b = bpm * 0.985; b < bpm * 1.015; b += 0.05) { const c = comb(b); if (c[0] > fine[0]) fine = [...c, b]; }
+  // Fit a straight line through the strongest moment near every beat, which pins the tempo down far more finely.
+  let lag = FPS * 60 / fine[2], from = fine[1] * FPS;
+  for (const reach of [6, 4, 3]) {
+    let sw = 0, sk = 0, sx = 0, skk = 0, skx = 0;
+    for (let k = 0, x = from; x < n - 8; k++, x += lag) {
+      const c = Math.round(x); let top = 0, w = 0, m = 0;
+      for (let d = -reach; d <= reach; d++) top = Math.max(top, o[c + d] || 0);
+      for (let d = -reach; d <= reach; d++) { const v = o[c + d] || 0; if (v > top * 0.5) { w += v; m += v * (c + d); } }
+      if (w) { const y = m / w; sw += top; sk += top * k; sx += top * y; skk += top * k * k; skx += top * k * y; }
+    }
+    const det = sw * skk - sk * sk, slope = (sw * skx - sk * sx) / det;
+    if (!(det > 0) || Math.abs(slope / lag - 1) > 0.02) break;
+    from = (sx - slope * sk) / sw; lag = slope; if (from < 0) from += lag;
+  }
+  fine = [fine[0], from / FPS, FPS * 60 / lag];
   // Most modern songs are made at a whole-number tempo; use it when the measurement agrees.
   const whole = fine[2] < 95 ? Math.round(fine[2] * 2) / 2 : Math.round(fine[2]);
-  if (Math.abs(whole - fine[2]) < 0.25) { const c = comb(whole); if (c[0] > fine[0] * 0.9) fine = [...c, whole]; }
+  if (Math.abs(whole - fine[2]) < 0.25) { const mid = from + Math.round((n / 2 - from) / lag) * lag, l = FPS * 60 / whole; fine = [fine[0], ((mid % l) + l) % l / FPS, whole]; }
   let mean = 0; for (const v of o) mean += v / n;
   return { bpm: fine[2], first: fine[1] + N / 2 / RATE, clear: fine[0] / (mean || 1) };
 }
@@ -83,7 +102,7 @@ export class Beat {
   /** How hard the beat is landing right now, 0 to 1: rises just before each beat, peaks exactly on it, then falls away smoothly. */
   hit(pos) {
     const b = (pos - this.phase) / this.period, n = Math.floor(b), f = b - n, len = Math.max(this.period, 0.25);
-    const fall = Math.exp(-f * len * 5.5), up = Math.min(Math.max((f - 1) * len / 0.11 + 1, 0), 1);
+    const fall = Math.exp(-f * len * 5.5), up = Math.min(Math.max((f - 1) * len / 0.08 + 1, 0), 1);
     return Math.max(this.force(n) * fall, this.force(n + 1) * up * up * (3 - 2 * up));
   }
   /** Strength of one beat: how much bass the preview has there. */
@@ -93,7 +112,7 @@ export class Beat {
     if (!this.forces) {
       const v = Array.from({ length: beats }, (_, i) => { let s = 0; const at = Math.round((this.first + i * this.period - N / 2 / RATE) * FPS);
         for (let k = Math.max(at - 2, 0); k < Math.min(at + 7, this.data.frames); k++) { let e = 0; for (let b = 0; b < 14; b++) e += this.data.levels[k * BANDS + b]; s = Math.max(s, e); } return s; });
-      const top = v.slice().sort((a, b) => a - b)[Math.floor(beats * 0.9)] || 1; this.forces = v.map(x => 0.4 + 0.6 * Math.min(x / top, 1));
+      const top = v.slice().sort((a, b) => a - b)[Math.floor(beats * 0.9)] || 1; this.forces = v.map(x => 0.6 + 0.4 * Math.min(x / top, 1));
     }
     return this.forces[((n % beats) + beats) % beats];
   }

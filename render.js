@@ -134,7 +134,8 @@ export class Renderer {
     m.avg += (m.bass - m.avg) * (1 - Math.exp(-dt * 1.2));
     m.beat = Math.max(m.beat * Math.exp(-dt * 6), clamp((m.bass - m.avg * 1.15) * 3, 0, 1));
     // The jump comes straight from the song position, so it can't drift or arrive late.
-    const hit = playing && beat ? beat.hit(pos) : m.beat * 0.5; m.hit += (hit * m.presence - m.hit) * (1 - Math.exp(-dt * 60));
+    const hit = playing && beat ? beat.hit(pos + 0.035) : m.beat * 0.5; m.hit += (hit * m.presence - m.hit) * (1 - Math.exp(-dt * 90));   // early by what the smoothing and the screen take
+    if (beat) m.beat = m.hit;                                  // so the cover, record and edge glow move on it too
     const [en, burst] = shape && playing ? shape.at(pos) : [0.75, 0];
     m.energy += (en - m.energy) * (1 - Math.exp(-dt * (en > m.energy ? 9 : 2.5))); m.burst += (burst - m.burst) * (1 - Math.exp(-dt * 22));
     m.presence += ((playing ? 1 : 0) - m.presence) * (1 - Math.exp(-dt * 3));

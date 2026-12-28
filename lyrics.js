@@ -31,6 +31,14 @@ export function build(words, start, next) {
   if (cur.length) groups.push(cur);
   return { start, end, rows: groups.map((words, i) => ({ words, exit: i + 2 < groups.length ? groups[i + 2][0].start - 0.12 : end - 0.22 })) };
 }
+/** Listed lengths are often wrong, or differ only by silence at the end. So when none match, lyrics are still
+    trusted if most versions, and at least three, start and end their singing at the same moments, within this song. */
+export function agreed(all, duration) {
+  const spans = all.map(s => { const l = parse(s, duration); return l.length ? [l[0].start, l.at(-1).start] : [-9, 9e9]; });
+  const like = spans.map(a => spans.filter(b => Math.abs(a[0] - b[0]) < 0.7 && Math.abs(a[1] - b[1]) < 0.7).length), i = like.indexOf(Math.max(...like));
+  if (i < 0 || like[i] < 3 || like[i] * 2 <= all.length || spans[i][0] < 0 || spans[i][1] > duration - 1 || spans[i][1] < duration * 0.6) return null;
+  return all[i];
+}
 /** Returns LRC text, or null when there are no synced lyrics. Throws if the service can't be reached. */
 export async function fetchLyrics(t) {
   const key = 'lrc:' + t.id, hit = localStorage.getItem(key);
@@ -46,9 +54,10 @@ export async function fetchLyrics(t) {
     const clean = t.title.replace(/\s*(\(|\[| - ).*$/, '');
     for (const title of new Set([t.title, clean || t.title])) {
       const hits = (await get('search', { artist_name: t.artist, track_name: title }) || [])
-        .filter(h => h.syncedLyrics && Math.abs(h.duration - t.duration) < 4)
+        .filter(h => h.syncedLyrics), near = hits.filter(h => Math.abs(h.duration - t.duration) < 4)
         .sort((a, b) => Math.abs(a.duration - t.duration) - Math.abs(b.duration - t.duration));
-      if (hits.length) { found = hits[0].syncedLyrics; break; }
+      found = near[0]?.syncedLyrics || agreed(hits.map(h => h.syncedLyrics), t.duration);
+      if (found) break;
     }
   }
   if (!found) return null;

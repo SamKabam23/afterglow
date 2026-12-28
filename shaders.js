@@ -23,7 +23,7 @@ void main(){
   float d=max(-(min(max(a.x,a.y),0.)+length(max(a,0.))-r),0.);
   int anim=int(uGlow.w); float bass=uAudio.x,beat=uMisc.w,thick=uGlow.x,rad=max(uGlow.y,.5),power=1.;
   if(anim==2)power=.62+.38*sin(uRes.w*1.6);
-  if(anim==3){power=.5+.75*bass+.35*beat;thick*=.75+1.1*bass;rad*=.7+bass+.4*beat;}
+  if(anim==3){power=.5+.75*bass+.35*beat;thick*=.75+1.1*bass;rad*=.7+bass+.4*beat;}else{rad*=1.+.5*beat;power*=1.+.3*beat;}
   if(d>rad*7.+thick){o=vec4(0);return;}
   float s=atan(q.y/sz.y,q.x/sz.x)/6.2831853,w=.5+.5*cos(6.2831853*(s-uExtra.z));
   vec3 col=uC1.rgb;
@@ -132,7 +132,7 @@ void main(){
   float patchy=ss(.34,.72,fbm2(uv*2.1*wide+vec2(-t*.16,t*.07)+11.)),fade=ss(0.,.2,uv.y)*(1.-ss(.8,1.,uv.y));
   vec3 col=amb*patchy*(.12+side*.75)*fade*(.4+lev*.75+beat*.3);
   int mode=int(uDisp.x);
-  float size=min(sz.x,sz.y)*uPlace.y*(1.+bass*.05+beat*.035);
+  float size=min(sz.x,sz.y)*uPlace.y*(1.+bass*.04+beat*.05);
   vec2 c=(p-sz*vec2(.5,uPlace.x))/size;
   vec3 soft=B(clamp(c,-.5,.5)+.5);float reach=exp(-max(max(abs(c.x),abs(c.y))-.38,0.)*6.);
   if(mode==1)col=vinyl(col,c,size);
