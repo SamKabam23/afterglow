@@ -194,9 +194,9 @@ export class Renderer {
       const room = ch - 250, wide = this.mode === 0 && s.effect === 2 ? 0.565 : 0.53;
       place[0] = Math.min(place[0], room / 2 / ch); place[1] = Math.min(place[1], (Math.min(place[0] * ch, room - place[0] * ch) - 6) / wide / cw);
     }
-    // With the title and buttons hidden, the record glides to the middle, and back up when they return.
+    // With the title and buttons hidden, the cover or record glides to the middle, and back up when they return.
     this.glide = clamp((this.glide || 0) + (document.body.classList.contains('quiet') ? dt / 0.9 : -dt / 0.5), 0, 1);
-    if (this.mode === 1) place[0] += (0.5 - place[0]) * this.glide * this.glide * (3 - 2 * this.glide);
+    if (this.mode !== 2) place[0] += (0.5 - place[0]) * this.glide * this.glide * (3 - 2 * this.glide);
     this.place = place[0];
     const use = q => {
       gl.useProgram(q.p); const v = (n, a, b, c, d) => q.u[n] && gl.uniform4f(q.u[n], a, b, c, d);
