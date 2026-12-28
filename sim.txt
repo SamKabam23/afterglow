@@ -1,0 +1,11 @@
+/Users/runner/work/afterglow/afterglow/UITests/LockScreenTests.swift:35: error: -[AfterglowUITests.LockScreenTests testDisplays] : Failed to terminate app.afterglow.lyrics:6490: Failed to terminate app.afterglow.lyrics:0
+Test Case '-[AfterglowUITests.LockScreenTests testDisplays]' failed (142.381 seconds).
+CARD allow tapped
+CARD press Pause at 58.5 exists=1
+CARD pressed at 61.8
+CARD press Pause at 73.7 exists=1
+CARD pressed at 75.3
+CARD press Next song at 84.6 exists=1
+CARD pressed at 86.3
+Test Case '-[AfterglowUITests.LockScreenTests testLockScreen]' passed (112.732 seconds).
+** TEST FAILED **

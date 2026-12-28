@@ -1,0 +1,88 @@
+104.61 active=false location=0
+104.92 active=true location=0
+106.00 send playing=false bytes=202 Afterglow: 
+106.09 sent #1
+106.80 send playing=true bytes=219 Levitating: 
+106.80 sent #2
+107.93 send playing=true bytes=2714 Levitating: 
+107.94 sent #3
+110.26 send playing=true bytes=2913 Levitating: You can fly away with me tonight / You can fly away with me tonight / Baby, let me take you for a ride
+110.28 active=false location=0
+110.29 sent #4
+112.41 send playing=true bytes=2898 Levitating: Baby, let me take you for a ride / Yeah, yeah, yeah, yeah, yeah / I'm levitating (whoo)
+112.43 sent #5
+114.40 active=true location=0
+114.64 active=false location=0
+117.29 send playing=true bytes=2913 Levitating: You can fly away with me tonight / You can fly away with me tonight / Baby, let me take you for a ride
+117.34 sent #6
+121.86 send playing=true bytes=2928 Levitating: Baby, let me take you for a ride / Yeah, yeah, yeah, yeah, yeah (whoo) / My love is like a rocket, watch it blast off
+121.87 sent #7
+125.69 send playing=true bytes=2944 Levitating: My love is like a rocket, watch it blast off / And I'm feeling so electric, dance my arse off / And even if I wanted to, I can't stop
+125.70 sent #8
+130.31 send playing=true bytes=2931 Levitating: And even if I wanted to, I can't stop / Yeah, yeah, yeah, yeah, yeah (whoo) / My love is like a rocket, watch it blast off
+130.42 sent #9
+135.10 send playing=true bytes=2944 Levitating: My love is like a rocket, watch it blast off / And I'm feeling so electric, dance my arse off / And even if I wanted to, I can't stop
+135.36 sent #10
+139.62 send playing=true bytes=2911 Levitating: And even if I wanted to, I can't stop / Yeah, yeah, yeah, yeah, yeah / You want me, I want you, baby
+139.73 sent #11
+144.89 send playing=true bytes=2903 Levitating: You want me, I want you, baby / My sugarboo, I'm levitating / The Milky Way, we're renegading
+144.94 sent #12
+149.48 send playing=true bytes=2952 Levitating: The Milky Way, we're renegading / I got you (yeah), moonlight, you're my starlight / I need you all night (all night), come on, dance with me
+149.50 sent #13
+158.16 send playing=true bytes=2937 Levitating: I need you all night (all night), come on, dance with me / I'm levitating (whoo) / You can fly away with me tonight (tonight)
+158.17 sent #14
+163.53 send playing=true bytes=2924 Levitating: You can fly away with me tonight (tonight) / You can fly away with me tonight / Baby, let me take you for a ride
+163.54 sent #15
+168.33 send playing=true bytes=2927 Levitating: Baby, let me take you for a ride / Yeah, yeah, yeah, yeah, yeah (let me take you for a ride) / I'm levitating (whoo)
+168.34 sent #16
+171.49 send playing=true bytes=2913 Levitating: I'm levitating (whoo) / You can fly away with me tonight (tonight) / You can fly away with me tonight
+171.51 sent #17
+175.48 send playing=true bytes=2939 Levitating: You can fly away with me tonight / Baby, let me take you for a ride / Yeah, yeah, yeah, yeah, yeah (let me take you for a ride)
+175.50 sent #18
+23.88 active=false location=0
+24.35 active=true location=0
+24.51 send playing=false bytes=202 Afterglow: 
+24.56 sent #1
+24.71 active=false location=0
+25.26 send playing=true bytes=2924 Levitating: If you're feeling like you need a little bit of company / You met me at the perfect time / You want me, I want you, baby
+25.27 sent #4
+27.52 active=true location=4
+28.17 send playing=true bytes=2897 Levitating: You want me, I want you, baby / My sugarboo, I'm levitating / The Milky Way, we're renegading
+28.18 sent #5
+30.59 active=false location=4
+32.67 active=false location=4
+33.32 send playing=true bytes=2911 Levitating: The Milky Way, we're renegading / Yeah, yeah, yeah, yeah, yeah / I got you, moonlight, you're my starlight
+33.93 sent #6
+36.72 send playing=true bytes=2904 Levitating: I got you, moonlight, you're my starlight / I need you all night, come on, dance with me / I'm levitating
+36.77 sent #7
+45.95 send playing=true bytes=2922 Levitating: I'm levitating / You, moonlight, you're my starlight (you're the moonlight) / I need you all night, come on, dance with me
+46.00 sent #8
+50.76 send playing=true bytes=2921 Levitating: I need you all night, come on, dance with me / I'm levitating / I believe that you're for me, I feel it in our energy
+50.82 sent #9
+60.39 send playing=true bytes=2946 Levitating: I believe that you're for me, I feel it in our energy / I see us written in the stars / We can go wherever, so let's do it now or never, baby
+60.47 sent #10
+65.29 send playing=true bytes=2931 Levitating: We can go wherever, so let's do it now or never, baby / Nothing's ever, ever too far / Glitter in the sky, glitter in our eyes
+65.30 sent #11
+69.77 send playing=true bytes=2929 Levitating: Glitter in the sky, glitter in our eyes / Shining just the way we are / I feel like we're forever, every time we get together
+69.84 sent #12
+72.30 button toggle
+72.30 send playing=false bytes=2931 Levitating: Glitter in the sky, glitter in our eyes / Shining just the way we are / I feel like we're forever, every time we get together
+72.31 sent #13
+79.70 button toggle
+72.30 send playing=true bytes=2927 Levitating: Glitter in the sky, glitter in our eyes / Shining just the way we are / I feel like we're forever, every time we get together
+72.31 sent #14
+74.13 send playing=true bytes=2929 Levitating: I feel like we're forever, every time we get together / But whatever, let's get lost on Mars / You want me, I want you, baby
+74.14 sent #15
+79.58 send playing=true bytes=2898 Levitating: You want me, I want you, baby / My sugarboo, I'm levitating / The Milky Way, we're renegading
+79.60 sent #16
+84.34 send playing=true bytes=2911 Levitating: The Milky Way, we're renegading / Yeah, yeah, yeah, yeah, yeah / I got you, moonlight, you're my starlight
+84.40 sent #17
+86.29 button next
+30.47 send playing=true bytes=235 Blinding Lights: 
+30.50 sent #18
+31.18 send playing=true bytes=2722 Blinding Lights: 
+31.23 sent #19
+32.69 send playing=true bytes=2921 Blinding Lights: Maybe you can show me how to love, maybe / I'm going through withdrawals / You don't even have to do too much
+32.73 sent #20
+41.25 send playing=true bytes=2910 Blinding Lights: You don't even have to do too much / You can turn me on with just a touch, baby / I look around and
+41.28 sent #21
