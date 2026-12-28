@@ -142,20 +142,21 @@ void main(){
     float amt=style==1?.05+.16*bass+.1*beat:.004+.02*tre+.018*beat;
     vec2 cc=c+(vec2(fbm(c*3.2+vec2(t*.5,0.)),fbm(c*3.2+vec2(0.,t*.45)+9.))-.5)*amt;
     if(style==1)cc.y-=.06*bass*sin(c.x*7.+t*1.3)*ss(-.5,.5,c.y);
-    vec2 au=cc+.5,dir=c*(.0015+beat*.011+(style==1?bass*.012:0.))*2.;
+    float R=.33+bass*.02;
+    vec2 au=cc*(style==2?.49/R:1.)+.5,dir=c*(.0015+beat*.011+(style==1?bass*.012:0.))*2.;
     vec3 sharp=vec3(A(au+dir).r,A(au).g,A(au-dir).b);
     vec2 e=.5-abs(cc);float mask=ss(0.,.13,e.x)*ss(0.,.13,e.y);
     if(style==2){
-      float R=.33+bass*.02;mask=1.-ss(R-.012,R,len);
+      mask=1.-ss(R-.012,R,len);
       float f=abs(ang/3.14159265+.5);f=f>1.?2.-f:f;
       float bin=f*56.;int k=clamp(int(bin),0,63);
-      float v=sp[k],fx=abs(fract(bin)-.5),h=.012+v*.16,dr=len-R-.025,arc=3.14159265*len/56.;
+      float v=sp[k],fx=abs(fract(bin)-.5),h=.012+v*.16,dr=len-R-.035,arc=3.14159265*len/56.;
       float bar=(1.-ss(.28,.28+.004/max(arc,.001),fx))*ss(-.003,0.,dr)*(1.-ss(h-.004,h,dr));
       vec3 bc=mix(uC1.rgb,uC2.rgb,f);
       col+=bc*bar*(.75+v*.5)+bc*exp(-abs(dr)*16.)*(.12+v*.3)*step(0.,dr);
     }
     vec3 artc=sharp*(1.+beat*.25)+soft*(beat*.55+bass*.2);
-    col+=soft*reach*(1.-mask)*(.2+bass*.8+beat*.7);col=mix(col,artc,mask);
+    col+=soft*reach*(1.-mask)*(.2+bass*.8+beat*.7)*(style==2?.12+.88*ss(R+.03,R+.12,len):1.);col=mix(col,artc,mask);
   }
   vec3 behind=(soft*reach*.24+amb*patchy*.2*fade)*(.7+bass*.8+beat*.3);
   col=mix(col,behind*(1.-uDisp.y*.5)*(mode==2?.25:1.)+col*min(uDisp.y*(mode==1?1.5:mode==2?1.45:.8),1.),dim);
