@@ -1,6 +1,6 @@
 import { Renderer } from './render.js';
 import { fetchLyrics, parse } from './lyrics.js';
-import { analyse, phaseFromLyrics, fromTaps, Beat } from './beat.js';
+import { analyse, phaseFromLyrics, fromTaps, Beat, Shape } from './beat.js';
 import * as sp from './spotify.js';
 const $ = id => document.getElementById(id), secs = () => performance.now() / 1000;
 
@@ -31,7 +31,7 @@ for (const el of document.querySelectorAll('[data-set]')) {
 showOffset(); share(); $('lockRow').hidden = !sp.inApp;
 
 // ---- State ----
-const P = { track: null, playing: false, basePos: 0, baseTime: 0, duration: 0, lines: [], colors: [[0.62, 0.45, 1], [1, 0.42, 0.62]] };
+const P = { track: null, playing: false, basePos: 0, baseTime: 0, duration: 0, lines: [], colors: [[0.62, 0.45, 1], [1, 0.42, 0.62], [0.4, 0.7, 1], [1, 0.6, 0.4]] };
 let demo = false, renderer = null, timer = 0, failures = 0, heldUntil = 0, skipping = null, dragging = false, asked = 0;
 const position = () => Math.min(P.playing ? P.basePos + secs() - P.baseTime : P.basePos, P.duration || Infinity);
 function setClock(pos, at, playing) {
@@ -44,7 +44,7 @@ function toast(text) { $('toast').textContent = text; $('toast').classList.add('
 
 // ---- Songs ----
 async function setTrack(t) {
-  P.track = t; P.lines = []; P.beat = null; taps = []; P.duration = t.duration; P.playing = false;
+  P.track = t; P.lines = []; P.beat = null; P.shape = null; taps = []; P.duration = t.duration; P.playing = false;
   $('title').textContent = t.title; $('artist').textContent = t.artists || t.artist; $('len').textContent = clock(t.duration);
   poke(); loadArt(t);
   if (demo) return;
@@ -77,9 +77,11 @@ async function findBeat(t) {
 }
 function alignBeat() {
   const b = P.beat, own = P.track && tapped(P.track.id);
-  if (!b) return beatNote('No beat found for this song. Tap along to set it.');
+  const shape = () => { P.shape = new Shape(P.lines, P.beat); };
+  if (!b) { shape(); return beatNote('No beat found for this song. Tap along to set it.'); }
   if (own) { b.phase = own.phase; b.source = 'taps'; }
   else { const l = phaseFromLyrics(P.lines, b.period); b.phase = l.phase; b.source = l.sure > 4 ? 'lyrics' : 'guess'; }
+  shape();
   beatNote(Math.round(60 / b.period) + ' beats a minute. ' + { taps: 'Matched to your taps.', lyrics: 'Position estimated from the lyrics; tap along to make it exact.', guess: 'Tap along to line it up.' }[b.source]);
 }
 const beatNote = text => { $('beatNote').textContent = text; };
@@ -201,6 +203,7 @@ $('demo').onclick = async () => {
   for (let i = 0; i < 6; i++) x.fillRect(150, 330 + i * 20, 340, 4 + i * 2);
   setTrack({ id: 'demo', title: 'Neon Hours', artist: 'Afterglow Demo', duration: 32 }); P.colors = renderer.setArt(c);
   P.lines = parse('[00:01]City lights are calling out\n[00:05]Every window hums along\n[00:09]Hold the quiet, hold the sound\n[00:13]We are glowing\n[00:16]Falling slowly through the neon hours\n[00:21]Stay until the colors fade\n[00:26]Stay with me', 32);
+  P.beat = new Beat(0.5); P.shape = new Shape(P.lines, P.beat, [8, 21]);
   setClock(0, secs(), true); tick();
 };
 

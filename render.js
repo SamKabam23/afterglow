@@ -15,10 +15,15 @@ export function albumColors(px) {
   const rgb = (h, s, v) => [5, 3, 1].map(n => { const k = (n + h * 6) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); });
   const col = k => [(k + 0.5) / N, clamp(sat[k] / w[k] * 1.1, 0.35, 0.92), clamp(bri[k] / w[k] * 1.3, 0.75, 1)];
   let a = 0; for (let k = 1; k < N; k++) if (w[k] > w[a]) a = k;
-  if (w[a] <= 1.5) return [rgb(0.6, 0.08, 0.95), rgb(0.62, 0.25, 0.45)];
+  if (w[a] <= 1.5) return [rgb(0.6, 0.08, 0.95), rgb(0.62, 0.25, 0.45), rgb(0.58, 0.12, 0.8), rgb(0.6, 0.04, 1)];
   let far = -1; for (let k = 0; k < N; k++) { const d = Math.abs(k - a); if (Math.min(d, N - d) >= 3 && (far < 0 || w[k] > w[far])) far = k; }
-  const c = col(a);
-  return [rgb(...c), w[far] > w[a] * 0.06 ? rgb(...col(far)) : rgb((c[0] + 0.09) % 1, c[1], c[2] * 0.55)];
+  const c = col(a), d = w[far] > w[a] * 0.06 ? col(far) : [(c[0] + 0.09) % 1, c[1], c[2] * 0.55];
+  // Two more for the waves: other colours really on the cover, or close relatives of the first two.
+  const more = [], used = [a, far];
+  for (const k of [...w.keys()].sort((x, y) => w[y] - w[x])) if (more.length < 2 && w[k] > w[a] * 0.05 && used.every(u => Math.min(Math.abs(k - u), N - Math.abs(k - u)) >= 2)) { used.push(k); more.push(col(k)); }
+  if (more.length < 1) more.push([(c[0] + 0.05) % 1, c[1] * 0.9, 1]);
+  if (more.length < 2) more.push([(d[0] + 0.95) % 1, d[1] * 0.85, Math.max(d[2], 0.85)]);
+  return [c, d, ...more].map(k => rgb(...k));
 }
 function boxBlur(d, n, r) {
   const t = new Float32Array(n * n * 4); let src = Float32Array.from(d), dst = t;
@@ -40,9 +45,9 @@ const FONTS = [['600', '-apple-system, system-ui, Roboto, sans-serif', 1, -0.022
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas; this.maxScale = Math.min(devicePixelRatio || 1, 2); this.scale = this.maxScale;
-    this.pulse = { bass: 0, mid: 0, treble: 0, level: 0, beat: 0, sp: new Float32Array(64), flow: 0, time: 0, spin: 0, presence: 0, avg: 0 };
+    this.pulse = { bass: 0, mid: 0, treble: 0, level: 0, beat: 0, sp: new Float32Array(64), flow: 0, time: 0, spin: 0, presence: 0, avg: 0, hit: 0, energy: 0.7, burst: 0 };
     this.dim = 0; this.fade = 0; this.mode = null; this.modeFade = 1; this.shown = null; this.last = 0;
-    this.waveData = new Float32Array(960); this.artChanged = -10; this.artSource = null;
+    this.waveData = new Float32Array(1280); this.artChanged = -10; this.artSource = null;
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.gl = null; });
     canvas.addEventListener('webglcontextrestored', () => this.init());
     this.init();
@@ -71,7 +76,7 @@ export class Renderer {
     const black = this.tex(1, 1, new Uint8Array([0, 0, 0, 255]));
     this.art = [black, black]; this.blur = [black, black];
     this.wave = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.wave);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R32F, 160, 6);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R32F, 160, 8);
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
     if (this.artSource) this.setArt(this.artSource, true);
   }
@@ -116,7 +121,7 @@ export class Renderer {
     return word;
   }
   /** Motion follows the song's own beat data when there is some, otherwise a gentle pulse. */
-  step(t, playing, pos, beat) {
+  step(t, playing, pos, beat, shape) {
     const m = this.pulse, dt = clamp(t - this.last, 0, 0.1), sp = m.sp; this.last = t;
     const kick = Math.pow(0.5 + 0.5 * Math.cos(pos * 2 * Math.PI * 1.6), 5);
     const live = this.live ||= new Float32Array(64); if (beat && playing) beat.read(pos + 0.03, live);   // slightly early, to cover the easing below
@@ -128,19 +133,34 @@ export class Renderer {
     m.bass = avg(0, 14); m.mid = avg(14, 40); m.treble = avg(40, 64); m.level = avg(0, 64);
     m.avg += (m.bass - m.avg) * (1 - Math.exp(-dt * 1.2));
     m.beat = Math.max(m.beat * Math.exp(-dt * 6), clamp((m.bass - m.avg * 1.15) * 3, 0, 1));
+    // The jump comes straight from the song position, so it can't drift or arrive late.
+    const hit = playing && beat ? beat.hit(pos) : m.beat * 0.5; m.hit += (hit * m.presence - m.hit) * (1 - Math.exp(-dt * 60));
+    const [en, burst] = shape && playing ? shape.at(pos) : [0.75, 0];
+    m.energy += (en - m.energy) * (1 - Math.exp(-dt * (en > m.energy ? 9 : 2.5))); m.burst += (burst - m.burst) * (1 - Math.exp(-dt * 22));
     m.presence += ((playing ? 1 : 0) - m.presence) * (1 - Math.exp(-dt * 3));
     m.flow = (m.flow + dt * (0.05 + m.level * 0.12)) % 1; m.time += dt * (0.35 + m.level * 1.1);
     m.spin = (m.spin + dt * 2.6 * m.presence) % (2 * Math.PI);
     return dt;
   }
-  waves() {
-    const m = this.pulse; let sp = Array.from(m.sp);
-    for (let n = 0; n < 5; n++) sp = sp.map((v, i) => (sp[Math.max(i - 1, 0)] + v * 2 + sp[Math.min(i + 1, 63)]) / 4);
-    const t = m.time, en = 0.25 + 0.75 * m.presence;
-    for (let i = 0; i < 6; i++) for (let k = 0; k < 160; k++) {
-      const x = k / 159, c = Math.abs(x - 0.5) * 2, b = Math.min(c * 38 + i * 1.5, 62), j = Math.floor(b), v = sp[j] + (sp[j + 1] - sp[j]) * (b - j);
-      const amp = (0.014 + 0.13 * m.bass * (1 - i * 0.08) + 0.17 * v + 0.05 * m.beat) * Math.pow(Math.max(1 - c * c, 0), 1.4) * en;
-      this.waveData[i * 160 + k] = amp * (Math.sin(x * (9 + i * 2.2) + t * (1.5 + i * 0.27) + i * 1.1) * 0.78 + Math.sin(x * (18 + i * 2.7) - t * (2.1 + i * 0.3) + i * 2.3) * 0.26);
+  /** Four sheets of light, each a row of rounded peaks. Peaks follow their own part of the sound; all of them jump on the beat. */
+  waves(dt) {
+    const m = this.pulse, h = this.peaks ||= new Float32Array(12), t = m.time, N = 160, en = m.presence * m.energy;
+    for (let i = 0; i < 12; i++) {
+      const b = (i * 5) % 12 * 3.6, j = Math.floor(b), v = (m.sp[j] + m.sp[j + 1] + m.sp[j + 2]) / 3;
+      h[i] += (v - h[i]) * (1 - Math.exp(-dt * (v > h[i] ? 15 : 4.5)));
+    }
+    for (let i = 0; i < 4; i++) {
+      const F = i * 2 * N, B = F + N; this.waveData.fill(0.006, F, B + N);
+      for (let p = 0; p < 3; p++) {
+        const q = i * 3 + p, s = q * 2.399, c = 0.15 + 0.275 * p + 0.062 * ((i * 3) % 4) + 0.03 * Math.sin(t * 0.55 + s), mid = 1 - Math.abs(c - 0.5) * 0.95;
+        const size = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(s * 3.1 + t * 0.21)), wide = (0.034 + 0.026 * (0.5 + 0.5 * Math.sin(s * 1.7))) * (1 + 0.25 * m.hit);
+        const tall = Math.min((0.02 + en * size * mid * (0.07 + 0.16 * h[q] + 0.19 * m.hit)) * (1 + 0.45 * m.burst), 0.4), lean = 0.022 * Math.sin(s + t * 0.4);
+        for (let k = 0; k < N; k++) {
+          const x = k / (N - 1), a = (x - c) / wide, d = (x - c - lean - wide * 0.7) / (wide * 1.35);
+          if (a * a < 14) this.waveData[F + k] += tall * Math.exp(-a * a * 0.62);
+          if (d * d < 14) this.waveData[B + k] += tall * 0.5 * Math.exp(-d * d * 0.55);
+        }
+      }
     }
   }
   /** Lowers the resolution a notch if the phone can't keep up, and undoes it if that made no difference
@@ -159,7 +179,7 @@ export class Renderer {
     this.adapt(t); this.rendered = 0;
     const cw = this.canvas.clientWidth, ch = this.canvas.clientHeight, k = this.scale, W = Math.round(cw * k), H = Math.round(ch * k);
     if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; }
-    const raw = p.playing ? p.basePos + t - p.baseTime : p.basePos, pos = raw + s.offset, dt = this.step(t, p.playing, raw, p.beat), m = this.pulse;
+    const raw = p.playing ? p.basePos + t - p.baseTime : p.basePos, pos = raw + s.offset, dt = this.step(t, p.playing, raw, p.beat, p.shape), m = this.pulse;
     this.shown ||= p.colors.map(c => [...c]);
     this.shown.forEach((c, i) => c.forEach((v, j) => { c[j] += (p.colors[i][j] - v) * (1 - Math.exp(-dt * 4)); }));
     this.fade += ((s.glowOn && p.playing ? 1 : 0) - this.fade) * (1 - Math.exp(-dt * 3));
@@ -167,18 +187,18 @@ export class Renderer {
     this.dim += ((active ? 1 : 0) - this.dim) * (1 - Math.exp(-dt * 2.6));
     this.mode ??= s.display;
     if (this.mode !== s.display) { this.modeFade -= dt * 5; if (this.modeFade <= 0) { this.modeFade = 0; this.mode = s.display; } } else this.modeFade = Math.min(this.modeFade + dt * 2.5, 1);
-    const tall = ch > cw, mixv = clamp((t - this.artChanged) / 0.9, 0, 1), [c1, c2] = this.shown;
-    const place = tall ? [0.4, this.mode === 1 ? 0.74 : 0.9] : [0.435, 0.74];
+    const tall = ch > cw, mixv = clamp((t - this.artChanged) / 0.9, 0, 1), [c1, c2, c3, c4] = this.shown;
+    const place = this.mode === 2 ? [tall ? 0.55 : 0.62, 1] : tall ? [0.4, this.mode === 1 ? 0.74 : 0.9] : [0.435, 0.74];
     const use = q => {
       gl.useProgram(q.p); const v = (n, a, b, c, d) => q.u[n] && gl.uniform4f(q.u[n], a, b, c, d);
-      v('uRes', W, H, k, m.time); v('uAudio', m.bass, m.presence, m.treble, m.level); v('uC1', ...c1, 1); v('uC2', ...c2, 1);
+      v('uRes', W, H, k, m.time); v('uAudio', m.bass, m.presence, m.treble, m.level); v('uC1', ...c1, 1); v('uC2', ...c2, 1); v('uC3', ...c3, 1); v('uC4', ...c4, 1); v('uWave', m.hit, m.energy, m.burst, 0);
       v('uGlow', s.thickness, s.glow, this.fade, s.glowAnim); v('uMisc', mixv * mixv * (3 - 2 * mixv), s.effect, this.dim, m.beat);
       v('uExtra', s.corner, 0, m.flow, 1); v('uDisp', this.mode, s.behind, m.spin, p.duration ? clamp(raw / p.duration, 0, 1) : 0); v('uPlace', ...place, 0, this.modeFade);
     };
     gl.viewport(0, 0, W, H);
     use(this.pArt); gl.uniform1fv(this.pArt.u.sp, m.sp);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.wave);
-    if (this.mode === 2) { this.waves(); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 160, 6, gl.RED, gl.FLOAT, this.waveData); }
+    if (this.mode === 2) { this.waves(dt); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 160, 8, gl.RED, gl.FLOAT, this.waveData); }
     [this.wave, ...this.art, ...this.blur].forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); gl.uniform1i(this.pArt.u[['wv', 'a0', 'a1', 'b0', 'b1'][i]], i); });
     gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0);
     if (this.fade > 0.004) { use(this.pGlow); gl.drawArrays(gl.TRIANGLES, 0, 3); }

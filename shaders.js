@@ -1,7 +1,7 @@
 // GLSL port of the Mac app's shaders (Sources/Shaders.swift).
 const common = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
-uniform vec4 uRes, uAudio, uC1, uC2, uGlow, uMisc, uExtra, uDisp, uPlace;
+uniform vec4 uRes, uAudio, uC1, uC2, uC3, uC4, uWave, uGlow, uMisc, uExtra, uDisp, uPlace;
 float sat(float x){return clamp(x,0.,1.);}
 float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -86,17 +86,38 @@ vec2 waveAt(int i,float x){
   float c1=.5*(c-a),c2=a-2.5*b+2.*c-.5*d,c3=1.5*(b-c)+.5*(d-a);
   return vec2(b+t*(c1+t*(c2+t*c3)),(c1+t*(2.*c2+3.*t*c3))*159.);
 }
+vec3 pal(float x){x=clamp(x,0.,1.)*3.;return x<1.?mix(uC1.rgb,uC2.rgb,ss(0.,1.,x)):x<2.?mix(uC2.rgb,uC3.rgb,ss(0.,1.,x-1.)):mix(uC3.rgb,uC4.rgb,ss(0.,1.,x-2.));}
+// Sheets of light standing on a dark mirror. Every sheet has a bright front edge and a dim back edge.
 vec3 waves(vec3 bg,vec2 uv,vec2 sz){
-  vec3 col=bg;float y=uv.y-uPlace.x,asp=sz.x/sz.y,bass=uAudio.x;
-  float ends=ss(0.,.16,uv.x)*(1.-ss(.84,1.,uv.x));
-  for(int i=0;i<6;i++){
-    float fi=float(i);vec2 w=waveAt(i,uv.x);float sl=w.y/asp;
-    float dy=abs(y-w.x),d=dy/sqrt(1.+sl*sl),far=dy/sqrt(1.+min(sl*sl,1.));
-    vec3 c=mix(uC1.rgb,uC2.rgb,sat(fi/5.+(uv.x-.5)*.5));
-    float line=exp(-d*d*1.4e5)*.95+exp(-far*60.)*.26*(1.+bass)+exp(-far*14.)*.08*(.5+bass*2.);
-    float lead=i==0?1.:.62-fi*.05;
-    float inn=sat(y/(abs(w.x)<1e-4?1e-4:w.x)),fill=inn<1.?inn*inn*.16:0.;
-    col+=(c*(line+fill)+vec3(exp(-d*d*4e5))*.35*lead)*lead*ends;
+  float y=uv.y-uPlace.x,asp=sz.x/sz.y,hit=uWave.x,burst=uWave.z,t=uRes.w,px=1./sz.y;
+  float ends=ss(0.,.12,uv.x)*(1.-ss(.88,1.,uv.x));vec3 col=bg,here=pal(uv.x);
+  // Fine upright lights either side of the horizon, like a level meter.
+  float n=sz.x/uRes.z/4.,bx=uv.x*n,id=(floor(bx)+.5)/n,side=abs(id-.5)*2.,b=min(side*44.,62.);int k=int(b);
+  float v=mix(sp[k],sp[k+1],fract(b)),tall=(.012+(.10*v+.05*hit)*(1.-side*.55)*(.65+.7*hash(vec2(floor(bx),3.))))*(1.+burst*.5);
+  float bar=(1.-ss(.10,.34,abs(fract(bx)-.5)))*exp(-abs(y)/tall*1.5);
+  col+=here*bar*ends*(.30+.5*hit)*(y>0.?.45:1.);
+  col+=(here*exp(-abs(y)*70.)*.40+here*exp(-abs(y)*11.)*.13)*(.35+hit*.8+burst*.5)*ends;
+  if(y>0.){                                                     // the floor
+    float dep=1./(y+.045);vec2 g=vec2((uv.x-.5)*asp*dep*2.6,dep*1.15+t*.5),w=max(fwidth(g),1e-4),q=abs(fract(g)-.5);
+    vec2 l=(1.-smoothstep(w*.4,w*1.5,.5-q))*clamp(.5/w,0.,1.);
+    float cell=hash(floor(g+.5)),ring=exp(-abs(y-(1.-hit)*.42)*16.)*hit;
+    col+=here*(l.x*.5+l.y*step(.3,cell))*(.22+.18*uAudio.w+.55*ring+.15*burst)*ss(0.,.035,y)*(1.-ss(.16,.46,y))*mix(.35,1.,ends);
+  }
+  for(int i=0;i<4;i++){
+    float fi=float(i),z=y-fi*.017,up=-z;
+    if(up>.46||up<-.34)continue;
+    bool mir=up<0.;float x=uv.x;
+    if(mir){up=-up*1.25;x+=(noise(vec2(uv.y*70.,t*1.3+fi*9.))-.5)*.022*ss(0.,.09,z);}
+    vec2 f=waveAt(i*2,x),r=waveAt(i*2+1,x);
+    float sf=f.y/asp,sr=r.y/asp,df=abs(up-f.x)/sqrt(1.+sf*sf),dr=abs(up-r.x)/sqrt(1.+sr*sr);
+    float soft=mir?3.5:1.,lw=px*uRes.z*.95*soft;
+    float line=exp(-df*df/(lw*lw))/soft,wd=abs(up-f.x)/sqrt(1.+min(sf*sf,4.)),glow=exp(-wd*mix(80.,40.,float(mir)))*.30+exp(-wd*22.)*.07*(.6+hit),thin=exp(-dr*dr/(lw*lw))*.30/soft;
+    float lo=min(f.x,r.x),hi=max(f.x,r.x),e=lw*1.2,in_=ss(lo-e,lo+e,up)*(1.-ss(hi-e,hi+e,up)),m=(up-r.x)/(abs(f.x-r.x)<1e-4?1e-4:f.x-r.x);
+    float sheet=in_*(.10+.55*pow(sat(m),2.))*(.8+.2*sin(x*260.+fi*2.));
+    float foot=(1.-ss(0.,.05,up))*exp(-abs(up)*30.)*.12;
+    vec3 c=pal(1.-abs(1.-mod(fi*.62+x*.75+.1,2.)));c=mix(c,c*c*1.25,.35);
+    vec3 s=c*(line*1.05+glow+thin+sheet+foot)+mix(c,vec3(1),.75)*line*(.45+.35*hit);
+    col+=s*ends*(1.-fi*.07)*(mir?.42*exp(z*-9.):1.);
   }
   return col;
 }
@@ -137,7 +158,7 @@ void main(){
     col+=soft*reach*(1.-mask)*(.2+bass*.8+beat*.7);col=mix(col,artc,mask);
   }
   vec3 behind=(soft*reach*.24+amb*patchy*.2*fade)*(.7+bass*.8+beat*.3);
-  col=mix(col,behind*(1.-uDisp.y*.5)+col*min(uDisp.y*(mode==1?1.5:.8),1.),dim);
+  col=mix(col,behind*(1.-uDisp.y*.5)*(mode==2?.25:1.)+col*min(uDisp.y*(mode==1?1.5:mode==2?1.45:.8),1.),dim);
   col=col/(1.+max(mx3(col)-.85,0.))*(.35+.65*uAudio.y)*uPlace.w;
   o=vec4(max(col+dith(p),0.),1);
 }`;

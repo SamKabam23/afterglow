@@ -80,12 +80,54 @@ export function phaseFromLyrics(lines, period) {
 
 export class Beat {
   constructor(period, first = 0, data = null) { Object.assign(this, { period, first, data, phase: 0, source: 'guess' }); this.loop = data ? Math.floor((data.frames / FPS - first - 0.1) / (period * 4)) * period * 4 : 0; if (this.loop <= 0) this.data = null; }
+  /** How hard the beat is landing right now, 0 to 1: rises just before each beat, peaks exactly on it, then falls away smoothly. */
+  hit(pos) {
+    const b = (pos - this.phase) / this.period, n = Math.floor(b), f = b - n, len = Math.max(this.period, 0.25);
+    const fall = Math.exp(-f * len * 5.5), up = Math.min(Math.max((f - 1) * len / 0.11 + 1, 0), 1);
+    return Math.max(this.force(n) * fall, this.force(n + 1) * up * up * (3 - 2 * up));
+  }
+  /** Strength of one beat: how much bass the preview has there. */
+  force(n) {
+    if (!this.data) return n % 2 ? 0.8 : 1;
+    const beats = Math.round(this.loop / this.period);
+    if (!this.forces) {
+      const v = Array.from({ length: beats }, (_, i) => { let s = 0; const at = Math.round((this.first + i * this.period - N / 2 / RATE) * FPS);
+        for (let k = Math.max(at - 2, 0); k < Math.min(at + 7, this.data.frames); k++) { let e = 0; for (let b = 0; b < 14; b++) e += this.data.levels[k * BANDS + b]; s = Math.max(s, e); } return s; });
+      const top = v.slice().sort((a, b) => a - b)[Math.floor(beats * 0.9)] || 1; this.forces = v.map(x => 0.4 + 0.6 * Math.min(x / top, 1));
+    }
+    return this.forces[((n % beats) + beats) % beats];
+  }
   /** Fills the 64 bands for this moment in the song. */
   read(pos, into) {
     const since = pos - this.phase;
     if (!this.data) { const k = Math.exp(-(((since / this.period) % 1 + 1) % 1) * 5); for (let i = 0; i < BANDS; i++) into[i] = i < 14 ? k * 0.85 : 0.12 + k * 0.25 * (0.5 + 0.5 * Math.sin(i * 1.7 + pos)); return; }
     const t = ((since % this.loop) + this.loop) % this.loop + this.first - N / 2 / RATE, x = Math.max(t * FPS, 0), k = Math.min(Math.floor(x), this.data.frames - 2), f = x - k, d = this.data.levels;
     for (let i = 0; i < BANDS; i++) { const a = d[k * BANDS + i], b = d[(k + 1) * BANDS + i]; into[i] = (a + (b - a) * f) / 255; }
+  }
+}
+
+/** The rise and fall of the whole song, judged from its lyrics: the chorus is what gets sung again later on.
+    Each chorus after a quieter part counts as a drop: a breath before it, then a burst on the beat. */
+export class Shape {
+  constructor(lines, beat = null, drops = null) {
+    this.lines = lines; this.drops = drops || [];
+    const words = lines.map(l => l.rows.flatMap(r => r.words.map(w => w.text)).join(' ').toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, '').trim());
+    const loud = words.map((w, i) => w.length > 3 && words.some((o, j) => o === w && Math.abs(lines[j].start - lines[i].start) > 20));
+    for (let i = 1; i < loud.length - 1; i++) if (!loud[i] && loud[i - 1] && loud[i + 1]) loud[i] = true;
+    this.loud = loud;
+    if (!drops) for (let i = 0; i < loud.length;) {
+      let j = i; while (j < loud.length && loud[j] === loud[i] && (j === i || lines[j].start - lines[j - 1].start < 14)) j++;
+      if (loud[i] && j - i >= 3 && lines[j - 1].end - lines[i].start > 7) this.drops.push(lines[i].start);
+      i = j;
+    }
+    if (beat) this.drops = this.drops.map(t => beat.phase + Math.round((t - beat.phase) / beat.period) * beat.period);
+  }
+  /** [how big the waves should be, extra burst just after a drop] */
+  at(pos) {
+    let i = -1; while (i + 1 < this.lines.length && this.lines[i + 1].start <= pos + 0.1) i++;
+    let e = !this.lines.length ? 0.85 : i < 0 ? 0.68 : pos > this.lines[i].end + 5 ? 0.85 : this.loud[i] ? 1 : 0.75, burst = 0;
+    for (const d of this.drops) { const s = pos - d; if (s > -1.2 && s < 0) e = 0.42; else if (s >= 0 && s < 8) { burst = Math.max(burst, Math.exp(-s / 1.8)); if (s < 4) e = 1; } }
+    return [e, burst];
   }
 }
 
